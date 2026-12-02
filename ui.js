@@ -6,6 +6,7 @@
 /* ═════════════════════════ Mode « un seul langage » ═════════════════════════ */
 function updMode() {
   const L = LANG[cur];
+  if (window.renderExbar) renderExbar();
   if (!L || isWeb(cur)) { document.title = "Xil'code"; return; }
   ERR[cur] = ERR[cur] || {};
   $('#ctab').innerHTML = '<span>' + L.ic + '</span> main.' + L.ext + ' <i>' + esc(L.n) + '</i>';
@@ -14,6 +15,7 @@ function updMode() {
 }
 
 function openLang(id, code) {
+  if (!(typeof exKeep!=='undefined'&&exKeep) && window.exQuit) exQuit();
   closeLib();
   const L = LANG[id]; if (!L) return;
   if (isWeb(id)) { load(id); return; }
@@ -29,6 +31,7 @@ function openLang(id, code) {
 $('#ctab').onclick = () => openLib('lang');
 $('#bLib').onclick = () => openLib();
 $('#bLib2').onclick = () => { $('#menu').classList.remove('open'); openLib(); };
+$('#bOff').onclick = () => { $('#menu').classList.remove('open'); if (typeof pathState!=='undefined') pathState = { v: 'home', trk: null, les: null }; openLib('path'); setTimeout(() => { const c = $('#offCard'); if (c) c.scrollIntoView({ block: 'center' }); }, 60); };
 $('#bJ0').onclick = () => {
   $('#menu').classList.remove('open');
   const u = prompt('Adresse du serveur d’exécution (Judge0) utilisé pour C, Java, Rust, SQL…\nLaisse vide pour revenir au serveur public.', J0.base());
@@ -69,6 +72,7 @@ async function runCode() {
       res = { out: r.out.join('\n') + (r.out.length ? '\n' : ''), err: r.error ? (r.phase === 'syntax' ? 'Erreur d’écriture : ' : 'Erreur à l’exécution : ') + r.error.msg : '', line: r.error ? r.error.line : 0 };
     } else if (L.run === 'py') res = await PyRun.run(code, stdin, uiHooks);
     else if (L.run === 'js') res = await JsRun.run(code, stdin, uiHooks);
+    else if (navigator.onLine === false) res = { out: '', err: 'Pas de connexion : ' + L.n + ' s’exécute sur un serveur, il faut internet.\nTu peux continuer à écrire ton code, et l’exécuter dès que tu retrouves du réseau. Sans connexion, utilise le pseudo-code, JavaScript (console) ou Python.', line: 0 };
     else res = await J0.run(L, code, stdin, uiHooks);
   } catch (e) { res = { out: '', err: 'Erreur inattendue : ' + (e && e.message || e), line: 0 }; }
   uiRunning = false; $('#bRun').disabled = false; $('#bStop').style.display = 'none';
@@ -101,8 +105,8 @@ $('#bStop').onclick = () => {
 
 /* ═════════════════════════ Bibliothèque ═════════════════════════ */
 const lib = $('#lib');
-const RUN_BADGE = { web: '🌐 aperçu en direct', algo: '⚡ hors-ligne', py: '🐍 dans le navigateur', js: '⚡ dans le navigateur', srv: '☁ via serveur' };
-let libTab = 'lang', libQ = '', libAQ = '', libCat = 'all', libLvl = 0, libDetail = null, libLangSel = null, libScroll = 0;
+const RUN_BADGE = { web: '🌐 aperçu en direct', algo: '⚡ hors-ligne', py: '🐍 dans le navigateur', js: '⚡ dans le navigateur', srv: '☁ via serveur · internet' };
+let libTab = 'path', libQ = '', libAQ = '', libCat = 'all', libLvl = 0, libDetail = null, libLangSel = null, libScroll = 0;
 try { libTab = localStorage.getItem('xb.libtab') || 'lang'; } catch (e) {}
 const getDone = () => { try { return new Set(JSON.parse(localStorage.getItem('xb.done') || '[]')); } catch (e) { return new Set(); } };
 const putDone = s => { try { localStorage.setItem('xb.done', JSON.stringify([...s])); } catch (e) {} };
@@ -113,12 +117,12 @@ function openLib(tab) {
   libDetail = null; drawLib(); lib.classList.add('open');
 }
 function closeLib() { lib.classList.remove('open'); }
-function libBack() { if (libDetail) { libDetail = null; drawBody(); const b = $('#lbBody'); if (b) b.scrollTop = libScroll; } else closeLib(); }
+function libBack() { if (window.pathBack && pathBack()) return; if (libDetail) { libDetail = null; drawBody(); const b = $('#lbBody'); if (b) b.scrollTop = libScroll; } else closeLib(); }
 
 function drawLib() {
   lib.innerHTML =
     '<div class="lb-top"><button id="lbX" title="Fermer">✕</button><h1>Xil\'<em>code</em> · bibliothèque</h1></div>' +
-    '<div class="lb-seg"><button data-tab="lang">🌍 Langages (' + LANGS.length + ')</button><button data-tab="algo">🧠 Algorithmes (' + ALGOS.length + ')</button></div>' +
+    '<div class="lb-seg"><button data-tab="path">🎓 Parcours</button><button data-tab="lang">🌍 Langages</button><button data-tab="algo">🧠 Algos</button></div>' +
     '<div class="lb-body" id="lbBody"></div>';
   drawBody();
 }
@@ -126,7 +130,9 @@ function drawBody() {
   lib.querySelectorAll('.lb-seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === libTab && !libDetail));
   const body = $('#lbBody'); if (!body) return;
   if (libDetail) { body.innerHTML = viewDetail(libDetail); body.scrollTop = 0; return; }
-  if (libTab === 'lang') {
+  if (libTab === 'path') {
+    body.innerHTML = pathView();
+  } else if (libTab === 'lang') {
     body.innerHTML = '<input class="lb-search" id="lbq" type="search" placeholder="Chercher un langage (python, sql, jeux, bases…)" value="' + esc(libQ) + '" autocomplete="off"><div id="lbList">' + viewLang() + '</div>';
   } else {
     body.innerHTML = '<input class="lb-search" id="lbaq" type="search" placeholder="Chercher un algorithme (tri, pgcd, graphe…)" value="' + esc(libAQ) + '" autocomplete="off">' + chipsHtml() + '<div id="lbList">' + viewAlgos() + '</div>';
@@ -217,3 +223,60 @@ lib.addEventListener('input', e => {
   if (sv && LANG[sv] && !isWeb(sv)) openLang(sv);
   try { if (!localStorage.getItem('xb.seen2')) { localStorage.setItem('xb.seen2', '1'); setTimeout(() => flash('📚 Nouveau : tous les langages et algorithmes'), 900); } } catch (e) {}
 })();
+
+/* ===== Affichage : thèmes, taille, mise en page ===== */
+const THEMES = [
+  { id: '', n: 'Cuivre', d: 'Le thème d’origine', bg: '#150c08', t: '#efe6d6', a: '#e8622a', k: '#d98e7e', s: '#a9c98f' },
+  { id: 'tableau', n: 'Tableau', d: 'Craie sur ardoise', bg: '#0f1f19', t: '#eaf1e6', a: '#f2c14e', k: '#f2a7a0', s: '#9fd8a0' },
+  { id: 'papier', n: 'Papier', d: 'Cahier à carreaux', bg: '#fbf8ef', t: '#25283a', a: '#2f4fc7', k: '#b3394a', s: '#2e7d4f' },
+  { id: 'nuit', n: 'Nuit', d: 'Bleu profond', bg: '#0b0e17', t: '#e4e8f5', a: '#7aa2ff', k: '#f09ab0', s: '#8fd9b0' }
+];
+const THEME_BAR = { '': '#150c08', tableau: '#0f1f19', papier: '#fbf8ef', nuit: '#0b0e17' };
+let LOOK = {};
+try { LOOK = JSON.parse(localStorage.getItem('xb.look') || '{}'); } catch (e) {}
+const saveLook = () => { try { localStorage.setItem('xb.look', JSON.stringify(LOOK)); } catch (e) {} };
+function applyLook() {
+  const h = document.documentElement;
+  if (LOOK.th) h.dataset.theme = LOOK.th; else delete h.dataset.theme;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEME_BAR[LOOK.th || ''];
+  if (LOOK.fs) { h.style.setProperty('--fs', LOOK.fs + 'px'); h.style.setProperty('--lh', Math.round(LOOK.fs * 1.5) + 'px'); }
+  else { h.style.removeProperty('--fs'); h.style.removeProperty('--lh'); }
+  document.body.classList.toggle('nogut', LOOK.gut === 0);
+  document.body.classList.toggle('swap', !!LOOK.swap);
+  document.body.classList.toggle('compact', !!LOOK.compact);
+  drawAff();
+  try { render(); } catch (e) {}
+}
+function drawAff() {
+  $('#thm').innerHTML = THEMES.map(t =>
+    '<button data-th="' + t.id + '" class="' + ((LOOK.th || '') === t.id ? 'on' : '') + '">' +
+    '<span class="pre" style="background:' + t.bg + ';color:' + t.t + '"><b style="color:' + t.k + '">function</b> <span style="color:' + t.a + '">salut</span>()\n<b style="color:' + t.k + '">return</b> <span style="color:' + t.s + '">"Xil"</span></span>' +
+    '<span class="nm">' + t.n + '<small>' + t.d + '</small></span></button>').join('');
+  const cs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'));
+  document.querySelectorAll('#fsz button').forEach(b => b.classList.toggle('on', LOOK.fs ? +b.dataset.fs === LOOK.fs : +b.dataset.fs === 14 && !LOOK.fs));
+  const on = { gut: LOOK.gut !== 0, swap: !!LOOK.swap, compact: !!LOOK.compact };
+  document.querySelectorAll('#aff [data-tg]').forEach(b => { const v = on[b.dataset.tg]; b.classList.toggle('on', v); b.textContent = v ? 'Oui' : 'Non'; });
+}
+function setTheme(id, ev) {
+  if ((LOOK.th || '') === id) return;
+  const go = () => { LOOK.th = id; saveLook(); applyLook(); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    const r = ev && ev.clientX != null ? ev : { clientX: innerWidth / 2, clientY: 0 };
+    document.documentElement.style.setProperty('--vx', r.clientX + 'px');
+    document.documentElement.style.setProperty('--vy', r.clientY + 'px');
+    document.startViewTransition(go);
+  } else go();
+}
+const openAff = () => { $('#menu').classList.remove('open'); drawAff(); $('#aff').classList.add('open'); };
+$('#bAff').onclick = openAff;
+$('#affX').onclick = () => $('#aff').classList.remove('open');
+$('#aff').addEventListener('click', e => {
+  if (e.target.id === 'aff') return $('#aff').classList.remove('open');
+  const t = e.target.closest('[data-th],[data-fs],[data-tg]'); if (!t) return;
+  if (t.dataset.th !== undefined) return setTheme(t.dataset.th, e);
+  if (t.dataset.fs) { LOOK.fs = +t.dataset.fs === 14 ? 0 : +t.dataset.fs; saveLook(); return applyLook(); }
+  const k = t.dataset.tg;
+  if (k === 'gut') LOOK.gut = LOOK.gut === 0 ? 1 : 0; else LOOK[k] = !LOOK[k];
+  saveLook(); applyLook();
+});
+applyLook();

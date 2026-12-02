@@ -1,0 +1,233 @@
+/* ==========================================================================
+   Xil'code — Interface du parcours d'apprentissage
+   (progression, leçons, barre d'exercice, correction automatique, hors-ligne)
+   Chargé après ui.js
+   ========================================================================== */
+
+/* ═════════════════════════ Progression ═════════════════════════ */
+const PROG_KEY = 'xb.prog';
+function getProg() {
+  try { const p = JSON.parse(localStorage.getItem(PROG_KEY) || '{}'); return { ex: p.ex || {}, days: p.days || {}, xp: p.xp || 0, last: p.last || null }; }
+  catch (e) { return { ex: {}, days: {}, xp: 0, last: null }; }
+}
+function putProg(p) { try { localStorage.setItem(PROG_KEY, JSON.stringify(p)); } catch (e) {} }
+const dayKey = d => (d || new Date()).toLocaleDateString('sv');
+const isPassed = (p, exId, trk) => !!p.ex[exId + ':' + trk];
+function trackStats(trk) {
+  const p = getProg(); let n = 0;
+  LESSONS.forEach(l => l.ex.forEach(e => { if (isPassed(p, e.id, trk)) n++; }));
+  return { n, total: TOTAL_EX, pct: Math.round(100 * n / TOTAL_EX) };
+}
+function lessonStats(l, trk) { const p = getProg(); return { n: l.ex.filter(e => isPassed(p, e.id, trk)).length, total: l.ex.length }; }
+function streakDays(p) {
+  let n = 0; const d = new Date();
+  if (!p.days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (p.days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function markPassed(exId, trk) {
+  const p = getProg(), k = exId + ':' + trk, first = !p.ex[k];
+  p.ex[k] = Date.now(); if (first) p.xp += 10;
+  p.days[dayKey()] = 1; p.last = { trk, ex: exId };
+  putProg(p); return first;
+}
+const allExercises = () => LESSONS.flatMap(l => l.ex);
+
+/* ═════════════════════════ Vues du parcours ═════════════════════════ */
+let pathState = { v: 'home', trk: null, les: null };
+const bar = pct => '<div class="pt-bar"><i style="width:' + pct + '%"></i></div>';
+
+function pathView() {
+  const p = getProg();
+  if (pathState.v === 'lesson') return lessonView(p);
+  if (pathState.v === 'track') return trackView(p);
+  return homeView(p);
+}
+
+function homeView(p) {
+  const st = streakDays(p);
+  let h = '<div class="pt-hero"><b>Apprends à programmer, pas à pas</b><p>10 leçons et ' + TOTAL_EX + ' exercices dans chaque parcours. Ton programme est corrigé automatiquement : tu sais tout de suite si c’est juste.</p>' +
+    '<div class="pt-stats"><span>⭐ ' + p.xp + ' points</span><span>🔥 ' + st + ' jour' + (st > 1 ? 's' : '') + ' de suite</span></div></div>';
+  if (p.last && EXO[p.last.ex] && TRK[p.last.trk]) {
+    const nx = nextExercise(p.last.ex, p.last.trk);
+    if (nx) h += '<button class="pt-resume" data-pres="1"><span>▶ Reprendre</span><b>' + TRK[p.last.trk].ic + ' ' + esc(nx.n) + '</b><i>Exercice ' + nx.num + ' · ' + TRK[p.last.trk].n + '</i></button>';
+  }
+  h += '<div class="lb-cat"><h2>Choisis ton parcours</h2></div>';
+  TRACKS.forEach(t => {
+    const s = trackStats(t.id);
+    h += '<button class="pt-card" data-ptrk="' + t.id + '" style="--c:' + t.col + '"><span class="ic">' + t.ic + '</span><span class="tx"><b>' + t.n + '</b><em>' + esc(t.d) + '</em>' + bar(s.pct) + '<small>' + s.n + ' / ' + s.total + ' exercices réussis' + (t.off === 'py' ? ' · 📶 hors-ligne après préparation' : ' · 📶 marche hors-ligne') + '</small></span></button>';
+  });
+  h += offlineCard();
+  return h;
+}
+
+function offlineCard() {
+  let ready = false; try { ready = !!localStorage.getItem('xb.pyready'); } catch (e) {}
+  return '<div class="pt-off" id="offCard"><b>📶 Utiliser sans connexion</b>' +
+    '<ul><li>✔ <b>Web</b> (HTML, CSS, JavaScript), <b>pseudo-code</b> et <b>JavaScript (console)</b> : toujours disponibles</li>' +
+    '<li>' + (ready ? '✔' : '⬇') + ' <b>Python</b> : ' + (ready ? 'prêt, il marche sans connexion' : 'à préparer une fois (≈ 10 Mo)') + '</li>' +
+    '<li>☁ <b>C, Java, SQL…</b> : il faut internet pour les exécuter, mais tu peux toujours les lire, les écrire et les apprendre</li></ul>' +
+    '<button class="pri" data-poff="py" id="bPyOff">' + (ready ? '↻ Vérifier Python hors-ligne' : '⬇ Préparer Python hors-ligne') + '</button><div id="offMsg"></div></div>';
+}
+
+function trackView(p) {
+  const T = TRK[pathState.trk], s = trackStats(T.id);
+  let h = '<div class="pt-head" style="--c:' + T.col + '"><span class="ic">' + T.ic + '</span><div><h2>' + T.n + '</h2>' + bar(s.pct) + '<small>' + s.n + ' / ' + s.total + ' exercices · ' + s.pct + ' %</small></div></div>';
+  LESSONS.forEach(l => {
+    const ls = lessonStats(l, T.id), done = ls.n === ls.total;
+    h += '<button class="pt-les' + (done ? ' done' : '') + '" data-ples="' + l.id + '" style="--c:' + T.col + '"><span class="num">' + (done ? '✓' : l.num) + '</span><span class="tx"><b>' + l.ic + ' ' + esc(l.n) + '</b><small>' + ls.n + ' / ' + ls.total + ' exercices</small></span><span class="ch">›</span></button>';
+  });
+  return h;
+}
+
+function lessonView(p) {
+  const T = TRK[pathState.trk], l = LES[pathState.les], t = l.t[T.id], ls = lessonStats(l, T.id);
+  const i = LESSONS.indexOf(l), prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  let h = '<div class="ad pt-lesson"><div style="color:var(--m);font:12px system-ui;margin-bottom:4px">' + T.ic + ' ' + T.n + ' · Leçon ' + l.num + ' sur ' + LESSONS.length + '</div>' +
+    '<h2>' + l.ic + ' ' + esc(l.n) + '</h2>' +
+    '<p>' + esc(l.intro) + '</p>' +
+    '<div class="pt-box"><b>📖 En ' + T.n.replace('Algorithmique', 'pseudo-code') + '</b><p>' + esc(t.txt) + '</p></div>' +
+    '<pre>' + hl(t.demo, T.ed === 'jsc' ? 'js' : T.ed) + '</pre>' +
+    '<div class="act"><button data-pdemo="1">▶ Tester cet exemple</button></div>' +
+    '<div class="lb-cat"><h2>🎯 Exercices</h2><span>' + ls.n + ' / ' + ls.total + ' réussis</span></div>';
+  l.ex.forEach(e => {
+    const ok = isPassed(p, e.id, T.id);
+    h += '<button class="al pt-ex' + (ok ? ' ok' : '') + '" data-pex="' + e.id + '"><span class="t1">' + (ok ? '✓ ' : '') + 'Exercice ' + e.num + ' · ' + esc(e.n) + '<span class="ok">' + (ok ? 'Réussi' : 'À faire →') + '</span></span><span class="d" style="display:block;margin-top:5px;color:var(--m);font:13px/1.4 system-ui">' + esc(e.q) + '</span></button>';
+  });
+  h += '<div class="nav">' + (prev ? '<button data-ples="' + prev.id + '">← ' + esc(prev.n) + '</button>' : '') + (next ? '<button data-ples="' + next.id + '">' + esc(next.n) + ' →</button>' : '') + '</div></div>';
+  return h;
+}
+
+/* retour (appelé par libBack) : renvoie true si on a reculé d'un cran */
+function pathBack() {
+  if (libTab !== 'path') return false;
+  if (pathState.v === 'lesson') { pathState.v = 'track'; drawBody(); return true; }
+  if (pathState.v === 'track') { pathState.v = 'home'; drawBody(); return true; }
+  return false;
+}
+
+function nextExercise(exId, trk) {
+  const all = allExercises(), i = all.findIndex(e => e.id === exId), p = getProg();
+  for (let k = 1; k <= all.length; k++) { const e = all[(i + k) % all.length]; if (e.id !== exId && !isPassed(p, e.id, trk)) return e; }
+  return null;
+}
+
+/* ═════════════════════════ Clics dans la bibliothèque ═════════════════════════ */
+lib.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || libTab !== 'path') return;
+  const d = t.dataset, body = $('#lbBody');
+  if (d.ptrk) { pathState = { v: 'track', trk: d.ptrk, les: null }; drawBody(); }
+  else if (d.ples) { pathState.v = 'lesson'; pathState.les = d.ples; drawBody(); }
+  else if (d.pex) startExercise(d.pex, pathState.trk);
+  else if (d.pdemo) {
+    const T = TRK[pathState.trk], code = LES[pathState.les].t[T.id].demo;
+    openLang(T.ed, code); setTimeout(() => { if (cur === T.ed) runCode(); }, 200);
+  }
+  else if (d.pres) { const p = getProg(), nx = p.last && nextExercise(p.last.ex, p.last.trk); if (nx) startExercise(nx.id, p.last.trk); }
+  else if (d.poff) prepareOffline(t);
+});
+
+async function prepareOffline(btn) {
+  const msg = $('#offMsg'); btn.disabled = true;
+  const upd = (f, name) => { btn.textContent = '⏳ Téléchargement… ' + Math.round(f * 100) + ' %'; };
+  try {
+    upd(0); await PyRun.prefetch(upd);
+    btn.textContent = '✔ Python est prêt hors-ligne'; msg.textContent = 'C’est fait ! Python marchera maintenant sans connexion, même si tu fermes l’appli.'; msg.className = 'ok';
+  } catch (er) {
+    btn.disabled = false; btn.textContent = '⬇ Réessayer'; msg.textContent = 'Impossible de télécharger Python : vérifie ta connexion internet et réessaie. (' + (er && er.message || er) + ')'; msg.className = 'bad';
+  }
+}
+
+/* ═════════════════════════ Exercice en cours ═════════════════════════ */
+let EXS = null;           // { id, trk, ed }
+let exKeep = false;       // vrai pendant qu'on ouvre un exercice (pour ne pas le quitter)
+const exCodeKey = (id, trk) => 'xb.exc.' + id + ':' + trk;
+const saveEx = () => { try { if (EXS) localStorage.setItem('xb.exs', JSON.stringify(EXS)); else localStorage.removeItem('xb.exs'); } catch (e) {} };
+
+function startExercise(id, trk) {
+  const ex = EXO[id], T = TRK[trk], ed = T.ed;
+  S[cur] = ta.value;
+  // on met de côté le code libre de l'élève, pour le lui rendre en quittant l'exercice
+  if (!EXS || EXS.ed !== ed) { try { if (S[ed] && S[ed] !== LANG[ed].tpl) localStorage.setItem('xb.free.' + ed, S[ed]); else localStorage.removeItem('xb.free.' + ed); } catch (e) {} }
+  let code = ex.s[trk][0]; try { code = localStorage.getItem(exCodeKey(id, trk)) || code; } catch (e) {}
+  exKeep = true; EXS = { id, trk, ed }; openLang(ed, code); exKeep = false;
+  saveEx(); renderExbar();
+  setStatus('', ''); $('#outt').innerHTML = '<div class="hint">Écris ton programme, puis appuie sur « ✔ Vérifier ». Tu peux aussi le lancer avec ▶ pour voir ce qu’il affiche.</div>';
+}
+
+function exQuit() {
+  if (!EXS) return;
+  const { ed } = EXS; EXS = null; saveEx();
+  let free = ''; try { free = localStorage.getItem('xb.free.' + ed) || ''; localStorage.removeItem('xb.free.' + ed); } catch (e) {}
+  S[ed] = free || LANG[ed].tpl;
+  if (cur === ed) { ta.value = S[ed]; render(); hcommit(); }
+  renderExbar();
+}
+
+function renderExbar() {
+  const el = $('#exbar'), on = !!EXS && cur === EXS.ed && !isWeb(cur);
+  document.body.classList.toggle('exo', on);
+  if (!on) { el.innerHTML = ''; return; }
+  const ex = EXO[EXS.id], done = isPassed(getProg(), EXS.id, EXS.trk);
+  el.innerHTML = '<div class="ex-h"><b>🎯 Exercice ' + ex.num + ' · ' + esc(ex.n) + (done ? ' <span class="okk">✓ réussi</span>' : '') + '</b><button id="exX" title="Quitter l’exercice">✕</button></div>' +
+    '<div class="ex-q">' + esc(ex.q) + '</div>' +
+    '<div class="ex-a"><button class="pri" id="exCheck">✔ Vérifier</button><button id="exHint">💡 Indice</button><button id="exSol">👁 Solution</button></div><div id="exMsg"></div>';
+}
+
+$('#exbar').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !EXS) return;
+  const ex = EXO[EXS.id];
+  if (t.id === 'exX') { exQuit(); clearOut(); }
+  else if (t.id === 'exCheck') exCheck();
+  else if (t.id === 'exHint') { $('#exMsg').innerHTML = '<div class="ex-note">💡 ' + esc(ex.hint) + '</div>'; }
+  else if (t.id === 'exSol') {
+    $('#exMsg').innerHTML = '<div class="ex-note">👁 Une solution possible (essaie d’abord de trouver seul !) :<pre>' + esc(ex.s[EXS.trk][1]) + '</pre></div>';
+  } else if (t.id === 'exNext') {
+    const nx = nextExercise(EXS.id, EXS.trk); if (nx) startExercise(nx.id, EXS.trk);
+  } else if (t.id === 'exDone') { exQuit(); openLib('path'); }
+});
+ta.addEventListener('input', () => { if (EXS && cur === EXS.ed) { try { localStorage.setItem(exCodeKey(EXS.id, EXS.trk), ta.value); } catch (e) {} } });
+
+function runnerFor(lang) {
+  if (lang === 'algo') return (c, i) => { const r = Algo.run(c, { stdin: i, maxMs: 2500 }); return { out: r.out.join('\n'), err: r.error ? 'Ligne ' + r.error.line + ' : ' + r.error.msg : '' }; };
+  if (lang === 'py') return (c, i) => PyRun.run(c, i, { maxMs: 10000 });
+  return (c, i) => JsRun.run(c, i, { maxMs: 4000 });
+}
+
+async function exCheck() {
+  if (!EXS || uiRunning) return;
+  const { id, trk, ed } = EXS, ex = EXO[id], out = $('#outt');
+  S[ed] = ta.value; save(); try { localStorage.setItem(exCodeKey(id, trk), ta.value); } catch (e) {}
+  uiRunning = true; $('#bRun').disabled = true; $('#exCheck').disabled = true;
+  out.innerHTML = '<div class="hint">⏳ Vérification de ton programme sur ' + ex.tests.length + ' test' + (ex.tests.length > 1 ? 's' : '') + '…</div>'; setStatus('run', '⏳ Vérification…');
+  await new Promise(r => setTimeout(r, 30));
+  let g; try { g = await gradeExercise(ex, ta.value, runnerFor(trk)); } catch (er) { g = { ok: false, passed: 0, total: ex.tests.length, fail: { input: '', want: '', got: '', err: String(er && er.message || er) } }; }
+  uiRunning = false; $('#bRun').disabled = false;
+  if (!EXS || EXS.id !== id) return;
+  const b = $('#exCheck'); if (b) b.disabled = false;
+  if (g.ok) {
+    const first = markPassed(id, trk), nx = nextExercise(id, trk);
+    out.innerHTML = '<div class="ex-ok"><b>🎉 Bravo !</b><span>Ton programme réussit les ' + g.total + ' tests.' + (first ? ' <em>+10 points</em>' : '') + '</span></div>';
+    setStatus('ok', '✔ Réussi');
+    renderExbar();
+    $('#exMsg').innerHTML = '<div class="ex-next">' + (nx ? '<button class="pri" id="exNext">Exercice suivant → ' + nx.num + '</button>' : '<b>🏁 Tu as terminé tout le parcours ' + TRK[trk].n + ' !</b>') + '<button id="exDone">Retour au parcours</button></div>';
+    if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
+  } else {
+    const f = g.fail, show = s => (s === '' ? '<i>(rien)</i>' : esc(s)).replace(/\n/g, '<br>');
+    out.innerHTML = '<div class="err"><b>✖ Pas encore ! ' + g.passed + ' test' + (g.passed > 1 ? 's' : '') + ' réussi' + (g.passed > 1 ? 's' : '') + ' sur ' + g.total + '</b>' +
+      (f.input !== '' ? 'Avec l’entrée :<code>' + show(f.input) + '</code>' : 'Sans entrée.') +
+      'Ton programme devait afficher :<code>' + show(f.want) + '</code>' +
+      (f.err ? 'Mais il a rencontré une erreur :<code>' + esc(f.err) + '</code>' : 'Mais il a affiché :<code>' + show(f.got) + '</code>') + '</div>';
+    setStatus('bad', '✖ ' + g.passed + ' / ' + g.total);
+  }
+}
+
+/* Restauration au démarrage */
+(function () {
+  try {
+    const raw = localStorage.getItem('xb.exs'); if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s && EXO[s.id] && TRK[s.trk] && TRK[s.trk].ed === s.ed && cur === s.ed) { EXS = s; renderExbar(); }
+    else localStorage.removeItem('xb.exs');
+  } catch (e) {}
+})();
