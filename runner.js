@@ -580,7 +580,14 @@ const Algo = (() => {
 })();
 
 /* ═════════════════════════ 2) PYTHON (Pyodide) ═════════════════════════ */
-const PY_BASE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const PY_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
+const PY_FILES = ['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'];
+let pyBaseP = null;
+/* Si un dossier ./pyodide/ est publié avec le site, on l'utilise (100 % hors-ligne). Sinon : le CDN, mis en cache par le service worker. */
+function pyBase() {
+  if (!pyBaseP) pyBaseP = fetch('./pyodide/pyodide.js', { method: 'HEAD' }).then(r => (r.ok ? new URL('./pyodide/', location.href).href : PY_CDN)).catch(() => PY_CDN);
+  return pyBaseP;
+}
 const PYERR = {
   SyntaxError: 'Erreur de syntaxe : le code est mal écrit (parenthèse, deux-points ou guillemet oublié ?)',
   IndentationError: 'Erreur d’indentation : les lignes d’un même bloc doivent commencer au même niveau',
@@ -609,7 +616,7 @@ function pyWorkerMain() {
         self.postMessage({ t: 'ready' });
       } else if (m.t === 'run') {
         lines = (m.stdin || '').split('\n'); if (lines.length && lines[lines.length - 1] === '') lines.pop(); li = 0;
-        try { await py.runPythonAsync(m.code); self.postMessage({ t: 'done' }); }
+        try { const g = py.globals.get('dict')(); g.set('__name__', '__main__'); try { await py.runPythonAsync(m.code, { globals: g }); } finally { g.destroy(); } self.postMessage({ t: 'done' }); }
         catch (er) { self.postMessage({ t: 'exc', m: String(er && er.message || er) }); }
       }
     } catch (er) { self.postMessage({ t: 'fatal', m: String(er && er.message || er) }); }
@@ -629,9 +636,22 @@ const PyRun = {
         else if (this.job) this.job(m);
       };
       w.onerror = e => { this.reset(); ko(new Error(e.message || 'Impossible de démarrer Python')); };
-      w.postMessage({ t: 'init', base: PY_BASE });
+      pyBase().then(base => w.postMessage({ t: 'init', base }));
     });
     return this.ready;
+  },
+  /* Télécharge Python une fois pour toutes : ensuite il marche sans connexion */
+  async prefetch(onProgress) {
+    const base = await pyBase(); let n = 0;
+    for (const f of PY_FILES) {
+      onProgress && onProgress(n / (PY_FILES.length + 1), f);
+      const r = await fetch(base + f); if (!r.ok) throw new Error(f + ' : ' + r.status);
+      await r.arrayBuffer(); n++;
+    }
+    onProgress && onProgress(n / (PY_FILES.length + 1), 'démarrage');
+    await this.start();
+    try { localStorage.setItem('xb.pyready', '1'); } catch (e) {}
+    onProgress && onProgress(1, '');
   },
   reset() { if (this.w) this.w.terminate(); this.w = null; this.ready = null; this.job = null; },
   stop() { const j = this.job; this.reset(); if (j) j({ t: 'stopped' }); },
