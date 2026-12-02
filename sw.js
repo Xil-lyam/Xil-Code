@@ -1,5 +1,5 @@
-const CACHE = 'xilcode-v1';
-const SHELL = ['./', './index.html', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE = 'xilcode-v2';
+const SHELL = ['./', './index.html', './icon-180.png', './icon-192.png', './icon-512.png', './langs.js', './algos.js', './algos2.js', './runner.js', './ui.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
