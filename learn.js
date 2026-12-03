@@ -61,13 +61,16 @@ function homeView(p) {
   return h;
 }
 
+const engReady = () => { try { return Object.keys(LIBS).every(k => localStorage.getItem('xb.eng.' + k)); } catch (e) { return false; } };
 function offlineCard() {
   let ready = false; try { ready = !!localStorage.getItem('xb.pyready'); } catch (e) {}
   return '<div class="pt-off" id="offCard"><b>📶 Utiliser sans connexion</b>' +
     '<ul><li>✔ <b>Web</b> (HTML, CSS, JavaScript), <b>pseudo-code</b> et <b>JavaScript (console)</b> : toujours disponibles</li>' +
+    '<li>✔ <b>TypeScript</b> et <b>Lisp</b> : toujours disponibles, rien à télécharger</li>' +
     '<li>' + (ready ? '✔' : '⬇') + ' <b>Python</b> : ' + (ready ? 'prêt, il marche sans connexion' : 'à préparer une fois (≈ 10 Mo)') + '</li>' +
-    '<li>☁ <b>C, Java, SQL…</b> : il faut internet pour les exécuter, mais tu peux toujours les lire, les écrire et les apprendre</li></ul>' +
-    '<button class="pri" data-poff="py" id="bPyOff">' + (ready ? '↻ Vérifier Python hors-ligne' : '⬇ Préparer Python hors-ligne') + '</button><div id="offMsg"></div></div>';
+    '<li>' + (engReady() ? '✔' : '⬇') + ' <b>SQL, Lua, C et C++</b> : ' + (engReady() ? 'prêts, ils marchent sans connexion' : 'à préparer une fois (≈ 2 Mo)') + '</li>' +
+    '<li>☁ <b>Java, Rust, Go, PHP, Ruby…</b> : ces langages ont besoin d’un serveur (donc d’internet). Tu peux toujours les lire, les écrire et les apprendre</li></ul>' +
+    '<button class="pri" data-poff="py" id="bPyOff">' + (ready && engReady() ? '↻ Vérifier le hors-ligne' : '⬇ Tout préparer pour le hors-ligne') + '</button><div id="offMsg"></div></div>';
 }
 
 function trackView(p) {
@@ -130,12 +133,12 @@ lib.addEventListener('click', e => {
 async function prepareOffline(btn) {
   const msg = $('#offMsg'); btn.disabled = true;
   const upd = (f, name) => { btn.textContent = '⏳ Téléchargement… ' + Math.round(f * 100) + ' %'; };
-  try {
-    upd(0); await PyRun.prefetch(upd);
-    btn.textContent = '✔ Python est prêt hors-ligne'; msg.textContent = 'C’est fait ! Python marchera maintenant sans connexion, même si tu fermes l’appli.'; msg.className = 'ok';
-  } catch (er) {
-    btn.disabled = false; btn.textContent = '⬇ Réessayer'; msg.textContent = 'Impossible de télécharger Python : vérifie ta connexion internet et réessaie. (' + (er && er.message || er) + ')'; msg.className = 'bad';
-  }
+  const fails = [];
+  upd(0);
+  try { await PyRun.prefetch((f, n) => upd(f * 0.8, n)); } catch (er) { fails.push('Python'); }
+  try { await Eng.prefetch(f => upd(0.8 + f * 0.2)); } catch (er) { fails.push('SQL / Lua / C / C++'); }
+  if (!fails.length) { btn.textContent = '✔ Tout est prêt hors-ligne'; msg.textContent = 'C’est fait ! Python, SQL, Lua, C et C++ marchent maintenant sans connexion, même si tu fermes l’appli.'; msg.className = 'ok'; }
+  else { btn.disabled = false; btn.textContent = '⬇ Réessayer'; msg.textContent = 'Impossible de télécharger : ' + fails.join(', ') + '. Vérifie ta connexion internet et réessaie.'; msg.className = 'bad'; }
 }
 
 /* ═════════════════════════ Exercice en cours ═════════════════════════ */

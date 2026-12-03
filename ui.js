@@ -105,8 +105,14 @@ async function runCode() {
       res = { out: r.out.join('\n') + (r.out.length ? '\n' : ''), err: r.error ? (r.phase === 'syntax' ? 'Erreur d’écriture : ' : 'Erreur à l’exécution : ') + r.error.msg : '', line: r.error ? r.error.line : 0 };
     } else if (L.run === 'py') res = await PyRun.run(code, stdin, uiHooks);
     else if (L.run === 'js') res = await JsRun.run(code, stdin, uiHooks);
-    else if (navigator.onLine === false) res = { out: '', err: 'Pas de connexion : ' + L.n + ' s’exécute sur un serveur, il faut internet.\nTu peux continuer à écrire ton code, et l’exécuter dès que tu retrouves du réseau. Sans connexion, utilise le pseudo-code, JavaScript (console) ou Python.', line: 0 };
-    else res = await J0.run(L, code, stdin, uiHooks);
+    else {
+      // 1) moteur dans le navigateur (aucun serveur)  2) sinon serveur d'exécution public
+      if (typeof Eng !== 'undefined' && Eng.has(id)) { res = await Eng.run(L, code, stdin, uiHooks); if (!res.unavailable) { /* terminé */ } else res = null; }
+      if (!res) {
+        if (navigator.onLine === false) res = { out: '', err: 'Pas de connexion : le moteur de ' + L.n + ' n’est pas encore téléchargé sur cet appareil.\nConnecte-toi une fois, puis touche « 📶 Utiliser sans connexion » (dans le menu ⚙) pour le garder. Sans connexion, tu peux déjà utiliser : web, pseudo-code, JavaScript, TypeScript, Lisp et Python (si préparé).', line: 0 };
+        else res = await J0.run(L, code, stdin, uiHooks);
+      }
+    }
   } catch (e) { res = { out: '', err: 'Erreur inattendue : ' + (e && e.message || e), line: 0 }; }
   uiRunning = false; $('#bRun').disabled = false; $('#bStop').style.display = 'none';
   if (res.err && !stdin.trim() && (L.run === 'py' || L.run === 'js') && /input\s*\(|prompt\s*\(|readline|stdin/.test(code)) res.err += '\nAstuce : ton programme lit une valeur. Écris-la dans « Entrée du programme » (une valeur par ligne), puis relance ▶.';
@@ -134,11 +140,12 @@ function gotoLineQuiet(n) { /* met la ligne en évidence sans voler le focus du 
 $('#outt').addEventListener('click', e => { const g = e.target.closest('[data-goto]'); if (g) gotoLine(+g.dataset.goto); });
 $('#bStop').onclick = () => {
   if (!uiRunning || !uiHooks) return; uiHooks.userStop = true;
-  const L = LANG[cur]; if (L.run === 'py') PyRun.stop(); else if (L.run === 'js') JsRun.stop(); else J0.stop();
+  const L = LANG[cur]; if (L.run === 'py') PyRun.stop(); else if (L.run === 'js') JsRun.stop(); else { if (typeof Eng !== 'undefined') Eng.stop(); JsRun.stop(); J0.stop(); }
 };
 
 /* ═════════════════════════ Bibliothèque ═════════════════════════ */
 const lib = $('#lib');
+const runBadge = L => (typeof Eng !== 'undefined' && L.run === 'srv' && Eng.has(L.id)) ? (Eng.offlineNow(L.id) ? '⚡ dans le navigateur · hors-ligne' : '⚡ dans le navigateur') : RUN_BADGE[L.run];
 const RUN_BADGE = { web: '🌐 aperçu en direct', algo: '⚡ hors-ligne', py: '🐍 dans le navigateur', js: '⚡ dans le navigateur', srv: '☁ via serveur · internet' };
 let libTab = 'path', libQ = '', libAQ = '', libCat = 'all', libLvl = 0, libDetail = null, libLangSel = null, libScroll = 0;
 try { libTab = localStorage.getItem('xb.libtab') || 'lang'; } catch (e) {}
@@ -174,7 +181,7 @@ function drawBody() {
 }
 
 function langCard(L) {
-  return '<button class="lc' + (L.id === cur ? ' cur' : '') + '" data-lang="' + L.id + '" style="--c:' + L.col + '"><span class="t1"><span class="ic">' + L.ic + '</span>' + esc(L.n) + '</span><span class="d">' + esc(L.d) + '</span><span class="bd">' + RUN_BADGE[L.run] + '</span></button>';
+  return '<button class="lc' + (L.id === cur ? ' cur' : '') + '" data-lang="' + L.id + '" style="--c:' + L.col + '"><span class="t1"><span class="ic">' + L.ic + '</span>' + esc(L.n) + '</span><span class="d">' + esc(L.d) + '</span><span class="bd">' + runBadge(L) + '</span></button>';
 }
 function viewLang() {
   const q = fold(libQ.trim()); let h = '', any = false;
