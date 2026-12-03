@@ -32,14 +32,38 @@ $('#ctab').onclick = () => openLib('lang');
 $('#bLib').onclick = () => openLib();
 $('#bLib2').onclick = () => { $('#menu').classList.remove('open'); openLib(); };
 $('#bOff').onclick = () => { $('#menu').classList.remove('open'); if (typeof pathState!=='undefined') pathState = { v: 'home', trk: null, les: null }; openLib('path'); setTimeout(() => { const c = $('#offCard'); if (c) c.scrollIntoView({ block: 'center' }); }, 60); };
-$('#bJ0').onclick = () => {
+$('#bJ0').onclick = async () => {
   $('#menu').classList.remove('open');
-  const u = prompt('Adresse du serveur d’exécution (Judge0) utilisé pour C, Java, Rust, SQL…\nLaisse vide pour revenir au serveur public.', J0.base());
+  const u = await xAsk('Adresse du serveur utilisé pour C, Java, Rust, SQL…\nLaisse vide pour revenir au serveur public.', { value: J0.base(), title: '☁ Serveur d’exécution', ok: 'Enregistrer', empty: true });
   if (u === null) return;
   try { if (u.trim()) localStorage.setItem('xb.j0', u.trim()); else localStorage.removeItem('xb.j0'); } catch (e) {}
   J0.cache = {};
   flash(u.trim() ? 'Serveur enregistré ✔' : 'Serveur public rétabli ✔');
 };
+
+/* ═════════════════════════ Boîtes de dialogue (à la place de celles du navigateur) ═════════════════════════ */
+let xdRes = null;
+function xdClose(v) { $('#xd').classList.remove('open'); const r = xdRes; xdRes = null; if (r) r(v); }
+function xAsk(msg, o) {
+  o = o || {};
+  return new Promise(res => {
+    if (xdRes) xdClose(null);
+    xdRes = res; const d = $('#xd'), i = $('#xdI');
+    d.classList.remove('alert'); $('#xdT').textContent = o.title || 'Xil’code';
+    $('#xdM').textContent = msg; i.value = o.value || ''; i.placeholder = o.ph || ''; i.inputMode = o.mode || 'text';
+    $('#xdOk').textContent = o.ok || 'OK'; $('#xdNo').textContent = o.no || 'Annuler';
+    d.classList.add('open'); setTimeout(() => { i.focus(); i.select(); }, 60);
+  });
+}
+function xAlert(msg, title) {
+  return new Promise(res => { if (xdRes) xdClose(null); xdRes = res; const d = $('#xd'); d.classList.add('alert', 'open'); $('#xdT').textContent = title || 'Xil’code'; $('#xdM').textContent = msg; $('#xdOk').textContent = 'Compris'; setTimeout(() => $('#xdOk').focus(), 60); });
+}
+$('#xd .box').addEventListener('submit', e => { e.preventDefault(); xdClose($('#xd').classList.contains('alert') ? true : $('#xdI').value); });
+$('#xdNo').onclick = () => xdClose(null);
+$('#xd').addEventListener('mousedown', e => { if (e.target.id === 'xd') xdClose(null); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && $('#xd').classList.contains('open')) xdClose(null); });
+$('#bUndo2').onclick = () => { $('#menu').classList.remove('open'); $('#bUndo').click(); };
+$('#bRedo2').onclick = () => { $('#menu').classList.remove('open'); $('#bRedo').click(); };
 
 /* ═════════════════════════ Exécution ═════════════════════════ */
 let uiRunning = false, uiHooks = null, uiLastOut = '';
@@ -68,7 +92,16 @@ async function runCode() {
   let res;
   try {
     if (L.run === 'algo') {
-      const r = Algo.run(code, { stdin, maxMs: 5000, prompt: m => window.prompt(m) });
+      // Si le programme demande une valeur qu'on n'a pas, on la demande dans une boîte à nous, puis on relance (même résultat, déterministe)
+      let extra = '', r, asked = 0;
+      for (;;) {
+        let ask = null;
+        r = Algo.run(code, { stdin: stdin + (stdin && !stdin.endsWith('\n') && extra ? '\n' : '') + extra, maxMs: 5000, prompt: m => { ask = m; return null; } });
+        if (!(ask && r.error) || ++asked > 200) break;
+        const v = await xAsk(ask, { title: '⌨ Ton programme demande une valeur', ok: 'Valider', ph: 'Tape la valeur' });
+        if (v === null) { r = { out: [], error: { line: 0, msg: 'Saisie annulée : le programme attendait une valeur.' } }; break; }
+        extra += v + '\n';
+      }
       res = { out: r.out.join('\n') + (r.out.length ? '\n' : ''), err: r.error ? (r.phase === 'syntax' ? 'Erreur d’écriture : ' : 'Erreur à l’exécution : ') + r.error.msg : '', line: r.error ? r.error.line : 0 };
     } else if (L.run === 'py') res = await PyRun.run(code, stdin, uiHooks);
     else if (L.run === 'js') res = await JsRun.run(code, stdin, uiHooks);
@@ -76,6 +109,7 @@ async function runCode() {
     else res = await J0.run(L, code, stdin, uiHooks);
   } catch (e) { res = { out: '', err: 'Erreur inattendue : ' + (e && e.message || e), line: 0 }; }
   uiRunning = false; $('#bRun').disabled = false; $('#bStop').style.display = 'none';
+  if (res.err && !stdin.trim() && (L.run === 'py' || L.run === 'js') && /input\s*\(|prompt\s*\(|readline|stdin/.test(code)) res.err += '\nAstuce : ton programme lit une valeur. Écris-la dans « Entrée du programme » (une valeur par ligne), puis relance ▶.';
   if (cur !== id) return;
   const o = res.out || '';
   pre.textContent = o.length > 60000 ? o.slice(0, 60000) + '\n… (affichage coupé)' : o;

@@ -329,6 +329,24 @@ body.compact{--hh:38px}body.compact .tabs{height:32px}body.compact #learn,body.c
 .ex-ok{margin:12px;padding:14px;border-radius:14px;border:2px solid var(--sage);background:color-mix(in srgb,var(--sage) 14%,var(--p));display:flex;flex-direction:column;gap:4px}
 .ex-ok b{font:900 18px system-ui}.ex-ok span{font:14px system-ui;color:var(--body)}.ex-ok em{font-style:normal;font-weight:800;color:var(--sage)}
 .ex-next{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+
+/* ===== En-tête qui tient sur tous les téléphones ===== */
+header{min-width:0}.logo{min-width:0;flex:0 1 auto}.sp{min-width:0}
+#bMenu{font-size:18px;padding:0;width:40px;border-color:var(--or)}
+#menu .mh{padding:8px 10px 6px;font:900 13px system-ui;color:var(--m)}#menu .narrow{display:none}
+@media(max-width:430px){header{gap:4px;padding:0 6px}.logo{font-size:17px}.logo em{font-size:19px}#st{display:none}
+ header button{height:32px;min-width:0;padding:0 7px;font-size:13px}#bAI{width:38px}#bRun{width:38px}#bMenu{width:36px}#bUndo,#bRedo{width:30px;padding:0}.sp{flex:1 1 0}}
+@media(max-width:350px){#bUndo,#bRedo{display:none}#menu .narrow{display:block}.logo{font-size:15px}.logo em{font-size:17px}}
+/* ===== Boîte de dialogue aux couleurs de l'appli ===== */
+#xd{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:#000a;backdrop-filter:blur(3px)}
+#xd.open{display:flex}
+#xd .box{width:min(420px,100%);background:var(--p);border:1.5px solid var(--line2);border-top:4px solid var(--or);border-radius:18px;padding:18px 18px 14px;box-shadow:0 20px 60px #000b}
+#xd h3{margin:0 0 6px;font:900 17px system-ui;color:var(--t)}
+#xd p{margin:0 0 12px;font:14px/1.5 system-ui;color:var(--body);white-space:pre-line}
+#xd input{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);color:var(--t);font:16px var(--mono);outline:0}
+#xd input:focus{border-color:var(--or);box-shadow:0 0 0 3px color-mix(in srgb,var(--or) 30%,transparent)}
+#xd .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#xd .row button{height:40px;min-width:90px;font-size:14px}
+#xd.alert input,#xd.alert #xdNo{display:none}
 </style>
 </head>
 <body>
@@ -340,8 +358,9 @@ body.compact{--hh:38px}body.compact .tabs{height:32px}body.compact #learn,body.c
   <button id="bUndo" title="Annuler" disabled>↶</button>
   <button id="bRedo" title="Rétablir" disabled>↷</button>
   <button class="pri" id="bRun" title="Exécuter">▶</button>
-  <button id="bMenu" title="Menu">⋯</button>
+  <button id="bMenu" title="Paramètres" aria-label="Paramètres">⚙</button>
 </header>
+<div id="xd" role="dialog" aria-modal="true"><form class="box"><h3 id="xdT"></h3><p id="xdM"></p><input id="xdI" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="row"><button type="button" id="xdNo">Annuler</button><button type="submit" class="pri" id="xdOk">OK</button></div></form></div>
 <div id="aff" role="dialog" aria-label="Affichage"><div class="sheet">
 <h3>Affichage <button id="affX" aria-label="Fermer">✕</button></h3>
 <h4>Thème</h4><div class="thm" id="thm"></div>
@@ -352,6 +371,9 @@ body.compact{--hh:38px}body.compact .tabs{height:32px}body.compact #learn,body.c
 <div class="tg"><span>En-tête compact</span><button data-tg="compact"></button></div>
 </div></div>
 <div id="menu">
+  <div class="mh">⚙ Paramètres</div>
+  <button id="bUndo2" class="narrow">↶ Annuler</button>
+  <button id="bRedo2" class="narrow">↷ Rétablir</button>
   <button id="bLib2">📚 Parcours, langages &amp; algos</button>
   <button id="bAff">🎨 Affichage &amp; thèmes</button>
   <button id="bOff">📶 Utiliser sans connexion</button>
@@ -852,7 +874,7 @@ $('#bFmt').onclick=()=>{if(!isWeb(cur)){$('#menu').classList.remove('open');retu
 const PR=()=>JSON.parse(localStorage.getItem('xb.prj')||'{}');
 function plist(){const P=PR(),l=$('#plist');l.innerHTML=Object.keys(P).map(k=>`<div class="it" data-k="${esc(k)}"><span>${esc(k)}</span><span data-d="${esc(k)}">✕</span></div>`).join('')||'<small style="color:var(--m)">Aucun projet. Clique « + Nouveau » pour sauver celui-ci.</small>'}
 $('#bPrj').onclick=()=>{plist();$('#drw').classList.add('open')};
-$('#bNew').onclick=()=>{const n=prompt('Nom du projet ?');if(!n)return;S[cur]=ta.value;const P=PR();P[n]={...S};localStorage.setItem('xb.prj',JSON.stringify(P));plist()};
+$('#bNew').onclick=async()=>{const n=await xAsk('Nom du projet ?',{ok:'Créer',ph:'ex : mon-site'});if(!n)return;S[cur]=ta.value;const P=PR();P[n]={...S};localStorage.setItem('xb.prj',JSON.stringify(P));plist()};
 $('#plist').onclick=e=>{const P=PR(),d=e.target.dataset.d,it=e.target.closest('.it');
  if(d){delete P[d];localStorage.setItem('xb.prj',JSON.stringify(P));return plist()}
  if(it){S={...P[it.dataset.k]};ta.value=S[cur]??'';HS={};hinit();render();run();if(!/<html[\s>]/i.test(S.html)){linkAll();flash('Projet mis en HTML5 complet ✔')}$('#drw').classList.remove('open')}};
@@ -973,7 +995,7 @@ $('#bInst').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;d
 addEventListener('appinstalled',()=>{$('#bInst').style.display='none'});
 const IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-if(IOS&&!STANDALONE){$('#bInst').style.display='';$('#bInst').onclick=()=>alert("Pour installer sur iPhone / iPad :\n\n1. Ouvre cette page dans Safari\n2. Appuie sur le bouton Partager (le carré avec la flèche ⬆️)\n3. Choisis « Sur l'écran d'accueil »\n4. Appuie sur « Ajouter »")}
+if(IOS&&!STANDALONE){$('#bInst').style.display='';$('#bInst').onclick=()=>xAlert("Pour installer sur iPhone / iPad :\n\n1. Ouvre cette page dans Safari\n2. Appuie sur le bouton Partager (le carré avec la flèche ⬆️)\n3. Choisis « Sur l'écran d'accueil »\n4. Appuie sur « Ajouter »")}
 
 let flashT;function flash(m){let h=$('#bkh');if(!h){h=document.createElement('div');h.id='bkh';h.style.cssText='position:fixed;left:50%;bottom:calc(60px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:99;background:var(--p2);border:1.5px solid var(--or);color:var(--t);padding:9px 16px;border-radius:999px;font:700 13px system-ui;box-shadow:0 8px 24px #000a;display:none;max-width:90vw;text-align:center';document.body.appendChild(h)}
  h.textContent=m;h.style.display='block';clearTimeout(flashT);flashT=setTimeout(()=>h.style.display='none',2600)}
