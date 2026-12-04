@@ -2,7 +2,7 @@
    - Fichiers du site : réseau d'abord (pour avoir les mises à jour), cache si hors-ligne ou connexion lente.
    - Python (Pyodide) : mis en cache à la première utilisation, ensuite 100 % hors-ligne.
    - Tout le reste (API Groq, serveur d'exécution) : jamais en cache. */
-const CACHE = 'xilcode-v7';
+const CACHE = 'xilcode-v8';
 const RUNTIME = 'xilcode-python';
 const SHELL = ['./', './index.html', './icon-180.png', './icon-192.png', './icon-512.png', './xilgpt-avatar.png', './xilgpt-logo.png',
   './langs.js', './algos.js', './algos2.js', './course.js', './runner.js', './engines.js', './figs.js', './c_story.js', './c_bdd.js', './c_sql.js', './c_web.js', './c_ia.js', './c_py2.js', './c_lang1.js', './c_lang2.js', './c_lang3.js', './ui.js', './learn.js'];
