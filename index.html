@@ -319,6 +319,11 @@ body.compact{--hh:38px}body.compact .tabs{height:32px}body.compact #learn,body.c
 .ex-note pre{margin:8px 0 0;padding:9px 10px;border-radius:8px;background:var(--deep);font:12px/1.45 var(--mono);overflow:auto;white-space:pre}
 
 /* ===== Barre d'exercice ===== */
+.dompv{display:block;width:100%;height:100%;min-height:280px;border:0;border-radius:10px;background:#fff}
+.ex-ch{display:block;width:100%;height:auto;min-height:40px;margin:6px 0 0;padding:9px 12px;text-align:left;white-space:normal;font:14px/1.4 system-ui}
+.ex-ch.sel{border-color:var(--or);background:color-mix(in srgb,var(--or) 18%,var(--p2))}.ex-ch.good{border-color:var(--sage);background:color-mix(in srgb,var(--sage) 20%,var(--p2))}.ex-ch.bad{border-color:var(--er);background:color-mix(in srgb,var(--er) 16%,var(--p2))}
+.fig{overflow:auto;white-space:pre;font:12px/1.35 var(--mono);padding:10px 12px;border-radius:10px;background:var(--deep);border:1px solid var(--line)}
+.pt-grp{margin:18px 0 6px;font:900 15px system-ui}.pt-grp small{display:block;font:500 12px system-ui;color:var(--m);margin-top:2px}
 #exbar{display:none;flex:none;padding:10px 12px;border-bottom:2px solid var(--or);background:var(--g1);max-height:46%;overflow:auto}
 #exbar:not(:empty){display:block}
 .ex-h{display:flex;justify-content:space-between;align-items:center;gap:8px}.ex-h b{font:900 14px system-ui}
@@ -347,6 +352,22 @@ header{min-width:0}.logo{min-width:0;flex:0 1 auto}.sp{min-width:0}
 #xd input:focus{border-color:var(--or);box-shadow:0 0 0 3px color-mix(in srgb,var(--or) 30%,transparent)}
 #xd .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#xd .row button{height:40px;min-width:90px;font-size:14px}
 #xd.alert input,#xd.alert #xdNo{display:none}
+
+/* ===== Illustrations (Fig) et leçons illustrées ===== */
+.fg{margin:14px 0;text-align:center}.fg svg{max-width:100%;height:auto;overflow:visible}
+.fg .fb{fill:var(--p2);stroke:var(--line2);stroke-width:1.5}.fg .fb.hi{fill:color-mix(in srgb,var(--or) 20%,var(--p2));stroke:var(--or)}.fg .fb.th{fill:color-mix(in srgb,var(--or) 42%,var(--p2));stroke:var(--or)}
+.fg .fl{stroke:var(--line2);stroke-width:2;fill:none}.fg .fl.hl{stroke:var(--or);stroke-width:3}.fg .nf{opacity:.55;stroke-width:1.5}.fg .fa{fill:var(--line2)}
+.fg .ft{fill:var(--t);font:600 14px system-ui}.fg .ft.sm{font-size:12px;fill:var(--m);font-weight:500}.fg .ft.u{text-decoration:underline}
+.fg figcaption{font:12px/1.4 system-ui;color:var(--m);margin-top:4px}
+.pt-lesson h3{margin:16px 0 6px;font:900 16px system-ui}
+.pt-lesson p{font:15px/1.65 system-ui;color:var(--body);margin:8px 0}.pt-lesson p code,.pt-lesson li code,.ex-q code,.ex-ch code,.ex-note code{padding:1px 6px;border-radius:6px;background:var(--deep);font:13px var(--mono)}
+.pt-say{display:flex;gap:10px;align-items:flex-start;margin:12px 0}.pt-say .mascot{flex:none;font-size:34px;line-height:1}.pt-say>div{position:relative;padding:10px 13px;border-radius:4px 16px 16px 16px;background:var(--p2);border:1.5px solid var(--line2);font:15px/1.55 system-ui;color:var(--t)}
+.pt-exm{margin:14px 0;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line2);background:color-mix(in srgb,var(--p2) 60%,var(--p))}.pt-exm>b{display:block;font:800 14px system-ui;color:var(--or2);margin-bottom:2px}
+.pt-res{margin:6px 0 2px}.pt-res>span{font:700 11px system-ui;color:var(--m)}.pt-res pre{margin:3px 0 0;border-left:3px solid var(--sage)}
+.pt-box.tip{border-left-color:var(--sage)}.pt-box.warn{border-left-color:var(--rose)}.pt-box.recap{border-left-color:var(--or);background:color-mix(in srgb,var(--or) 10%,var(--p2))}
+.pt-box ul{margin:4px 0 0;padding-left:20px;font:14px/1.6 system-ui;color:var(--body)}
+.pt-sub{margin:0 0 12px;font:14px/1.5 system-ui;color:var(--m)}
+.ex-note.okn{border-color:var(--sage)}.ex-note.badn{border-color:var(--er)}
 </style>
 </head>
 <body>
@@ -438,7 +459,17 @@ header{min-width:0}.logo{min-width:0;flex:0 1 auto}.sp{min-width:0}
 <script src="langs.js"></script>
 <script src="algos.js"></script>
 <script src="algos2.js"></script>
+<script src="figs.js"></script>
 <script src="course.js"></script>
+<script src="c_story.js"></script>
+<script src="c_bdd.js"></script>
+<script src="c_sql.js"></script>
+<script src="c_web.js"></script>
+<script src="c_ia.js"></script>
+<script src="c_py2.js"></script>
+<script src="c_lang1.js"></script>
+<script src="c_lang2.js"></script>
+<script src="c_lang3.js"></script>
 <script src="runner.js"></script>
 <script src="engines.js"></script>
 <script>

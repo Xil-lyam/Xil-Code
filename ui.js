@@ -78,9 +78,11 @@ function clearOut() {
 }
 function setStatus(k, t) { const s = $('#ost'); s.className = k; s.textContent = t; }
 
+function domHtml(code) { return code; }
 async function runCode() {
   if (uiRunning) return;
   S[cur] = ta.value; save();
+  if (LANG[cur].run === 'dom') { const o = $('#outt'); o.innerHTML = '<iframe class="dompv" sandbox="allow-scripts allow-same-origin" title="Aperçu"></iframe>'; o.firstChild.srcdoc = domHtml(S[cur]); setStatus('ok', '✔ Aperçu mis à jour'); return; }
   const id = cur, L = LANG[id], code = S[id], stdin = inpEl.value, t0 = performance.now();
   ERR[id] = {}; gutter(lc);
   const out = $('#outt'); out.innerHTML = '';

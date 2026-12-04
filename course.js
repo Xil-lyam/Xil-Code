@@ -1199,17 +1199,85 @@ const LES = {}, EXO = {};
 LESSONS.forEach((l, i) => { l.num = i + 1; LES[l.id] = l; l.ex.forEach((e, j) => { e.les = l.id; e.num = (i + 1) + '.' + (j + 1); EXO[e.id] = e; }); });
 const TOTAL_EX = Object.keys(EXO).length;
 
+/* ---------- Parcours « à plat » : chaque parcours a sa propre liste de leçons ----------
+   Un parcours = { id, ed (éditeur), n, ic, col, off, d, lessons:[ {id,n,ic,intro,txt,demo,fig?,ex:[…]} ] }
+   Types d'exercice :
+     run  (défaut) : { start, sol, tests:[{i, o, suffix?}] }        le programme est exécuté puis comparé
+     qcm           : { choices:[…], ans: n | [n…], why }             question à choix
+     dom           : { start, sol, checks:[…] }                      page web vérifiée (HTML/CSS/JS)             */
+function registerTrack(T) {
+  T.exMap = {};
+  T.lessons.forEach((l, i) => {
+    l.num = i + 1;
+    l.ex.forEach((e, j) => { e.num = (i + 1) + '.' + (j + 1); e.les = l.id; e.kind = e.kind || 'run'; if (T.exMap[e.id]) throw new Error('exercice en double : ' + T.id + '/' + e.id); T.exMap[e.id] = e; });
+  });
+  T.total = Object.keys(T.exMap).length;
+  const k = TRACKS.findIndex(x => x.id === T.id); if (k >= 0) TRACKS[k] = T; else TRACKS.push(T);
+  TRK[T.id] = T; return T;
+}
+/* Parcours qui reprend les 10 leçons communes (algo, Python, JS, C, Java…). texts: {idLeçon:{txt,demo}} ; sols: {idExo:[départ, solution]} */
+function addLangTrack(def, texts, sols) {
+  const T = Object.assign({}, def, { lessons: [] });
+  LESSONS.forEach(l => {
+    const t = texts[l.id]; if (!t) return;
+    const ex = l.ex.filter(e => sols[e.id]).map(e => ({ id: e.id, n: e.n, q: e.q, hint: e.hint, tests: e.tests, kind: 'run', start: sols[e.id][0], sol: sols[e.id][1] }));
+    T.lessons.push({ id: l.id, n: l.n, ic: l.ic, intro: l.intro, txt: t.txt, demo: t.demo, ex });
+  });
+  return registerTrack(T);
+}
+['algo', 'py', 'js'].forEach(id => addLangTrack(TRK[id], Object.fromEntries(LESSONS.map(l => [l.id, l.t[id]])), Object.fromEntries(Object.values(EXO).map(e => [e.id, e.s[id]]))));
+
+/* Histoires illustrées communes aux 10 leçons de base : LESSON_STORY[idLeçon] = [blocs]  (les blocs {code:{algo:…,py:…,js:…,c:…}} donnent un code par langage) */
+const LESSON_STORY = {};
+const lessonsOf = trk => TRK[trk].lessons;
+const exOf = (id, trk) => TRK[trk].exMap[id];
+const allEx = trk => TRK[trk].lessons.flatMap(l => l.ex);
+const lesOf = (trk, id) => TRK[trk].lessons.find(l => l.id === id);
+
 /* ---------- Correction automatique ---------- */
 const normOut = s => String(s == null ? '' : s).replace(/\r/g, '').split('\n').map(l => l.replace(/\s+$/, '')).join('\n').replace(/^\n+|\n+$/g, '');
+/* SQL : on compare les lignes de résultat sans tenir compte de l'alignement (le séparateur « ---+--- » est ignoré) */
+const normSql = s => { const blocks = normOut(s).split(/\n\s*\n/).filter(x => x.trim()); const last = blocks.length ? blocks[blocks.length - 1] : ''; return last.split('\n').filter(l => !/^[-+\s]+$/.test(l)).map(l => l.split('|').map(c => c.trim()).join(' | ')).join('\n'); };
 
 /* Exécute le code sur chaque test. run(code, stdin) -> {out, err} ; renvoie {ok, passed, total, fail} */
-async function gradeExercise(ex, code, run) {
-  let passed = 0, fail = null;
+async function gradeExercise(ex, code, run, ed) {
+  let passed = 0, fail = null; const nrm = ed === 'sql' ? normSql : normOut;
   for (const t of ex.tests) {
-    let r; try { r = await run(code, t.i); } catch (e) { r = { out: '', err: String(e && e.message || e) }; }
-    const got = normOut(r.out), want = normOut(t.o);
+    let r; try { r = await run(t.suffix ? code + '\n' + t.suffix : code, t.i || ''); } catch (e) { r = { out: '', err: String(e && e.message || e) }; }
+    const got = nrm(r.out), want = nrm(t.o);
     if (!r.err && got === want) passed++;
-    else { fail = { input: t.i, want, got, err: r.err || '' }; break; }
+    else { fail = { input: t.i || '', want, got, err: r.err || '' }; break; }
   }
   return { ok: passed === ex.tests.length, passed, total: ex.tests.length, fail };
+}
+
+/* Exercice à choix : renvoie true si le choix est juste */
+function gradeQcm(ex, picks) {
+  const want = [].concat(ex.ans).slice().sort().join(','), got = picks.slice().sort().join(',');
+  return want === got;
+}
+
+/* Page web : vérifie le HTML/CSS/JS avec des contrôles sur le DOM rendu.
+   checks : { sel, min?, max?, count?, text? (texte exact), has? (contient), css?:{prop:valeur}, attr?:{nom:valeur|true}, msg }  ou  { js:'expression', eq:valeur, msg }
+   doc : document de l'iframe ; win : sa fenêtre                                                        */
+function gradeDom(ex, doc, win) {
+  const fails = [];
+  for (const c of ex.checks) {
+    let ok = true;
+    try {
+      if (c.js) { const v = win.eval(c.js); ok = c.eq === undefined ? !!v : String(v) === String(c.eq); }
+      else {
+        const els = [...doc.querySelectorAll(c.sel)], min = c.min === undefined && c.count === undefined && c.max === undefined ? 1 : c.min;
+        if (c.count !== undefined) ok = els.length === c.count;
+        if (min !== undefined && els.length < min) ok = false;
+        if (c.max !== undefined && els.length > c.max) ok = false;
+        if (ok && c.text !== undefined) ok = els.some(e => e.textContent.trim().toLowerCase() === String(c.text).toLowerCase());
+        if (ok && c.has !== undefined) ok = els.some(e => e.textContent.toLowerCase().includes(String(c.has).toLowerCase()));
+        if (ok && c.css) ok = els.some(e => { const cs = win.getComputedStyle(e); return Object.keys(c.css).every(k => String(cs[k]).replace(/\s+/g, '') === String(c.css[k]).replace(/\s+/g, '')); });
+        if (ok && c.attr) ok = els.some(e => Object.keys(c.attr).every(k => c.attr[k] === true ? e.hasAttribute(k) && e.getAttribute(k) !== '' : (e.getAttribute(k) || '') === c.attr[k]));
+      }
+    } catch (er) { ok = false; }
+    if (!ok) fails.push(c.msg || c.sel || c.js);
+  }
+  return { ok: !fails.length, total: ex.checks.length, passed: ex.checks.length - fails.length, fails };
 }

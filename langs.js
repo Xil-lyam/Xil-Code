@@ -596,6 +596,27 @@ print("5 au carré = \(carre(5))")
   sn: [['main', 'def main(args: Array[String]): Unit = {\n    §\n  }', 'Fonction principale'], ['println', 'println(§)', 'Affiche'], ['def', 'def nom(§): Unit = {\n    \n  }', 'Fonction'], ['for', 'for (i <- 0 until §) {\n    \n  }', 'Boucle for'], ['match', '§ match {\n    case _ =>\n  }', 'Filtrage par motif'], ['val', 'val § = ', 'Valeur fixe']] },
 
 /* ───────────────────────── DONNÉES & SCIENCES ───────────────────────── */
+{ id: 'htmlx', n: 'Page web (exercice)', cat: 'hidden', hide: 1, ext: 'html', ic: '🧱', run: 'dom', col: '#e8622a',
+  d: 'Une page complète (HTML + CSS + JavaScript dans un seul fichier) pour les exercices du parcours Web.',
+  lc: [], bc: ['<!--', '-->'],
+  kw: 'html head body title meta link style script div span p a img h1 h2 h3 ul ol li table tr td th form input button label section header footer nav main article class id href src alt color background margin padding display flex grid border font-size function const let document',
+  c: {}, tpl: String.raw`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Ma page</title>
+  <style>
+    body { font-family: sans-serif; }
+  </style>
+</head>
+<body>
+  <h1>Bonjour !</h1>
+  <script>
+    // ton JavaScript ici
+  </script>
+</body>
+</html>
+`, sn: [] },
 { id: 'sql', n: 'SQL', cat: 'data', ext: 'sql', ic: '🗄️', run: 'srv', j0: ['^SQL', 82], col: '#00758f', ci: 1,
   d: 'Le langage des bases de données : stocker, chercher et trier des informations.',
   lc: ['--'], bc: ['/*', '*/'],
