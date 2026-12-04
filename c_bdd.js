@@ -90,4 +90,119 @@ registerTrack({
         { id: 'mcd_q2', n: 'Type d’association', kind: 'qcm', q: 'ADHERENT (0,n) – EMPRUNTER – (0,n) LIVRE est une association :', choices: ['1 – 1', '1 – n', 'n – n'], ans: 2, hint: 'Regarde les deux maximums.', why: 'n des deux côtés : plusieurs à plusieurs.' },
         { id: 'mcd_q3', n: 'Que veut dire MCD ?', kind: 'qcm', q: 'MCD signifie :', choices: ['Modèle Conceptuel de Données', 'Méthode de Calcul Directe', 'Mémoire Centrale Digitale'], ans: 0, hint: 'Pense à « plan ».', why: 'Modèle Conceptuel de Données.' }
       ] }
+    ,{ id: 'mct', n: 'Le MCT : les traitements', ic: '⚙️',
+      intro: 'Le MCT décrit ce qui se passe : événements, opérations, résultats.',
+      story: [
+        { say: 'Le MCD montre les informations. Le MCT montre l’action : qui fait quoi, et quand ?' },
+        { h: 'Image : une recette' },
+        { p: 'Une recette dit : « quand les invités arrivent, on prépare le plat, et on obtient un repas ». Le **MCT** (Modèle Conceptuel des Traitements) raconte pareil l’activité d’une organisation.' },
+        { fig: Fig.flow(['📨 Événement', '⚙️ Opération', '✅ Résultat'], { cap: 'Un événement déclenche une opération qui produit un résultat.' }) },
+        { h: 'Les trois mots à connaître' },
+        { p: 'Un **événement** : ce qui déclenche (« un adhérent demande un livre »). Une **opération** : ce que l’on fait (« enregistrer l’emprunt »). Un **résultat** : ce qui sort (« le livre est prêté »).' },
+        { ex: 'La médiathèque', p: 'Voici un petit MCT du prêt d’un livre.', fig: Fig.flow(['📨 Demande de prêt', '⚙️ Vérifier la carte', '⚙️ Enregistrer l’emprunt', '✅ Livre prêté'], { v: true, cap: 'Les opérations utilisent des données du MCD (adhérent, livre).' }) },
+        { h: 'Règle d’émission' },
+        { p: 'Parfois un résultat dépend d’une condition. Exemple : si la carte est valide, on prête ; sinon on refuse. On appelle ça la **règle d’émission**.' },
+        { tip: 'Pour un événement, demande-toi : « Qu’est-ce qui lance l’action ? ». Pour un résultat : « Qu’est-ce qui en sort ? ».' },
+        { warn: 'Une opération ne s’arrête pas à « faire un truc » : elle a toujours un événement avant et un résultat après.' },
+        { recap: ['MCT = les traitements de l’organisation.', 'Événement → opération → résultat.', 'Une règle d’émission décide quel résultat sort.'] }
+      ],
+      ex: [
+        { id: 'mct_q1', n: 'Événement ?', kind: 'qcm', q: 'Lequel est un ÉVÉNEMENT ?', choices: ['Enregistrer la commande', 'Un client passe commande', 'Commande enregistrée'], ans: 1, hint: 'Un événement déclenche tout.', why: 'Le client qui passe commande lance le traitement.' },
+        { id: 'mct_q2', n: 'Opération ?', kind: 'qcm', q: 'Lequel est une OPÉRATION ?', choices: ['Facture envoyée', 'Vérifier le stock', 'Le client arrive'], ans: 1, hint: 'C’est un verbe d’action.', why: 'Vérifier le stock est une action ; les deux autres sont des événement/résultat.' },
+        { id: 'mct_q3', n: 'Quel modèle ?', kind: 'qcm', q: 'Quel modèle décrit « ce qui se passe » et non « ce qu’on range » ?', choices: ['MCD', 'MCT', 'MLD'], ans: 1, hint: 'T comme Traitements.', why: 'Le MCT décrit les traitements ; le MCD décrit les données.' }
+      ] },
+
+    { id: 'mld', n: 'Du MCD au MLD', ic: '🔄',
+      intro: 'On transforme le MCD en tables avec clés primaires et étrangères.',
+      story: [
+        { say: 'On passe du dessin aux vraies tables. C’est le MLD, le Modèle Logique de Données.' },
+        { h: 'Image : traduire' },
+        { p: 'Le MCD est une idée en français. Le **MLD** est la même idée « traduite » en tables, pour une base relationnelle.' },
+        { fig: Fig.flow(['🗺️ MCD', '➡ règles', '📊 MLD'], { cap: 'On applique des règles pour passer de l’un à l’autre.' }) },
+        { h: 'Règle 1 : une entité devient une table' },
+        { p: 'Chaque entité devient une table. Son identifiant devient la **clé primaire** (PK 🔑) : elle identifie chaque ligne.' },
+        { h: 'Règle 2 : l’association 1–n' },
+        { p: 'Pour (1,1)–(0,n), la clé primaire du côté « n » est copiée dans la table du côté « 1 ». Cette copie s’appelle la **clé étrangère** (FK 🔗).' },
+        { ex: 'ELEVE et CLASSE', p: 'Un élève est dans 1 classe : on met l’identifiant de la classe dans la table ELEVE.', fig: Fig.table('ELEVE', ['id_eleve', 'nom', 'id_classe'], [[1, 'Lina', 10], [2, 'Tom', 10], [3, 'Sara', 11]], { pk: 0, fk: [2], cap: '🔑 clé primaire, 🔗 clé étrangère qui pointe vers CLASSE.' }) },
+        { fig: Fig.table('CLASSE', ['id_classe', 'salle'], [[10, 'B12'], [11, 'C03']], { pk: 0 }) },
+        { p: 'Lina et Tom ont id_classe = 10 : ils sont dans la classe de la salle B12.' },
+        { tip: 'On écrit souvent : ELEVE(**id_eleve**, nom, #id_classe). Le gras = clé primaire, le # = clé étrangère.' },
+        { warn: 'La clé étrangère va toujours du côté « 1 » (celui qui a un maximum de 1), pas du côté « n ».' },
+        { recap: ['Entité → table, identifiant → clé primaire.', 'Association 1–n : la clé primaire passe en clé étrangère.', 'La clé étrangère se met du côté « 1 ».'] }
+      ],
+      ex: [
+        { id: 'mld_q1', n: 'Où va la clé ?', kind: 'qcm', q: 'ELEVE (1,1)–APPARTENIR–(0,n) CLASSE. Où met-on la clé étrangère ?', choices: ['Dans CLASSE', 'Dans ELEVE', 'Dans une 3e table'], ans: 1, hint: 'Côté du maximum 1.', why: 'L’élève n’a qu’une classe : on stocke id_classe dans ELEVE.' },
+        { id: 'mld_q2', n: 'Table CLASSE', kind: 'run', q: 'Crée la table `classe` avec `id_classe` (entier, clé primaire) et `salle` (texte).', hint: 'CREATE TABLE classe (id_classe INTEGER PRIMARY KEY, salle TEXT);',
+          start: '-- écris ta table ici\n', sol: 'CREATE TABLE classe (id_classe INTEGER PRIMARY KEY, salle TEXT);\n',
+          tests: [{ suffix: "INSERT INTO classe VALUES (1,'B12'); SELECT id_classe, salle FROM classe;", o: 'id_classe | salle\n1 | B12' }, { suffix: "INSERT INTO classe VALUES (7,'C03'),(8,'A01'); SELECT salle FROM classe ORDER BY id_classe;", o: 'salle\nC03\nA01' }] },
+        { id: 'mld_q3', n: 'Table ELEVE', kind: 'run', q: 'La table `classe` existe déjà. Crée `eleve` : `id_eleve` (clé primaire), `nom` (texte), `id_classe` (entier, clé étrangère vers classe).', hint: 'FOREIGN KEY (id_classe) REFERENCES classe(id_classe)',
+          start: 'CREATE TABLE classe (id_classe INTEGER PRIMARY KEY, salle TEXT);\n-- crée eleve ici\n',
+          sol: 'CREATE TABLE classe (id_classe INTEGER PRIMARY KEY, salle TEXT);\nCREATE TABLE eleve (id_eleve INTEGER PRIMARY KEY, nom TEXT, id_classe INTEGER, FOREIGN KEY (id_classe) REFERENCES classe(id_classe));\n',
+          tests: [{ suffix: "INSERT INTO classe VALUES (10,'B12'); INSERT INTO eleve VALUES (1,'Lina',10); SELECT e.nom, c.salle FROM eleve e JOIN classe c ON e.id_classe=c.id_classe;", o: 'nom | salle\nLina | B12' }, { suffix: "INSERT INTO classe VALUES (1,'A'),(2,'B'); INSERT INTO eleve VALUES (1,'Tom',2),(2,'Zoé',1); SELECT e.nom, c.salle FROM eleve e JOIN classe c ON e.id_classe=c.id_classe ORDER BY e.id_eleve;", o: 'nom | salle\nTom | B\nZoé | A' }] }
+      ] },
+
+    { id: 'nn', n: 'Association plusieurs-à-plusieurs', ic: '🕸️',
+      intro: 'Une association n–n devient une table associative.',
+      story: [
+        { say: 'Quand les deux côtés ont « n », une seule clé étrangère ne suffit pas. On crée une table au milieu !' },
+        { h: 'Image : les copains et les jeux' },
+        { p: 'Chaque enfant joue à plusieurs jeux. Chaque jeu a plusieurs joueurs. Impossible de noter ça dans une seule case.' },
+        { fig: Fig.scene([{ e: '🧒', t: 'Lina' }, { e: '🎲', t: 'jeu de dés' }, { e: '⚽', t: 'foot' }], { cap: 'Lina joue à deux jeux, et le foot a plusieurs joueurs.' }) },
+        { h: 'La table associative' },
+        { p: 'On crée une **table associative** : une ligne = un lien. Elle contient les deux clés étrangères. Ensemble, elles forment la clé primaire.' },
+        { ex: 'EMPRUNT', p: 'Chaque ligne dit : tel adhérent a emprunté tel livre, à telle date.', fig: Fig.table('EMPRUNT', ['id_adh', 'id_livre', 'date'], [[1, 5, '02/12'], [1, 6, '02/12'], [2, 5, '03/12']], { pk: [0, 1], fk: [0, 1], cap: 'L’attribut de l’association (date) va dans cette table.' }) },
+        { tip: 'Pour un MCD à 2 entités n–n, le MLD a 3 tables : les 2 entités + la table associative.' },
+        { warn: 'Ne mets pas plusieurs valeurs dans une même case (« 5, 6 ») : une case = une valeur.' },
+        { recap: ['Association n–n → une nouvelle table.', 'Elle contient les 2 clés étrangères.', 'Les attributs de l’association y sont rangés.'] }
+      ],
+      ex: [
+        { id: 'nn_q1', n: 'Combien de tables ?', kind: 'qcm', q: 'ELEVE n–n ACTIVITE. Combien de tables dans le MLD ?', choices: ['2', '3', '4'], ans: 1, hint: 'Les deux entités plus une.', why: '2 tables d’entités + 1 table associative = 3.' },
+        { id: 'nn_q2', n: 'Table INSCRIPTION', kind: 'run', q: 'Crée `inscription` avec `id_eleve` et `id_activite` (entiers), dont la paire est la clé primaire.', hint: 'PRIMARY KEY (id_eleve, id_activite)',
+          start: '-- écris ta table ici\n', sol: 'CREATE TABLE inscription (id_eleve INTEGER, id_activite INTEGER, PRIMARY KEY (id_eleve, id_activite));\n',
+          tests: [{ suffix: "INSERT INTO inscription VALUES (1,5),(1,6),(2,5); SELECT COUNT(*) AS n FROM inscription;", o: 'n\n3' }, { suffix: "INSERT INTO inscription VALUES (1,5); INSERT OR IGNORE INTO inscription VALUES (1,5); SELECT COUNT(*) AS n FROM inscription;", o: 'n\n1' }] }
+      ] },
+
+    { id: 'mpd', n: 'Le MPD et les types', ic: '💾',
+      intro: 'Le MPD choisit les vrais types de données pour un logiciel précis.',
+      story: [
+        { say: 'Dernière étape : on choisit le logiciel et on écrit les vraies tables !' },
+        { p: 'Le **MPD** (Modèle Physique de Données) est le MLD adapté à un logiciel précis (SQLite, MySQL…). On choisit les **types** et on écrit le code SQL.' },
+        { fig: Fig.flow(['🗺️ MCD', '📊 MLD', '💾 MPD'], { cap: 'Idée → tables → code qui marche.' }) },
+        { h: 'Les types courants' },
+        { fig: Fig.table('Types', ['Donnée', 'Type SQL'], [['un nombre entier', 'INTEGER'], ['un nombre à virgule', 'REAL'], ['du texte', 'TEXT / VARCHAR'], ['une date', 'DATE']], { cap: 'Les noms varient un peu selon le logiciel.' }) },
+        { ex: 'Du MLD au code', p: 'ELEVE(**id_eleve**, nom, #id_classe) devient :', code: 'CREATE TABLE eleve (\n  id_eleve INTEGER PRIMARY KEY,\n  nom TEXT NOT NULL,\n  id_classe INTEGER,\n  FOREIGN KEY (id_classe) REFERENCES classe(id_classe)\n);', run: false },
+        { tip: '`NOT NULL` oblige à remplir la colonne. Utile pour un nom, jamais pour une info facultative.' },
+        { warn: 'Ne stocke jamais un numéro de téléphone en INTEGER : le 0 du début disparaîtrait. Utilise du texte.' },
+        { recap: ['MPD = MLD + choix du logiciel et des types.', 'On écrit les CREATE TABLE.', 'NOT NULL, PRIMARY KEY et FOREIGN KEY protègent les données.'] }
+      ],
+      ex: [
+        { id: 'mpd_q1', n: 'Quel modèle ?', kind: 'qcm', q: 'Quel modèle parle déjà du logiciel (SQLite, MySQL) ?', choices: ['MCD', 'MLD', 'MPD'], ans: 2, hint: 'P comme Physique.', why: 'Le MPD est le plus proche de la machine.' },
+        { id: 'mpd_q2', n: 'Le bon type', kind: 'qcm', q: 'Quel type pour un numéro de téléphone « 06 12 34 56 78 » ?', choices: ['INTEGER', 'TEXT', 'REAL'], ans: 1, hint: 'Le 0 du début doit rester.', why: 'En nombre, le 0 initial disparaît. On utilise du texte.' },
+        { id: 'mpd_q3', n: 'Table obligatoire', kind: 'run', q: 'Crée `livre` : `id_livre` (clé primaire), `titre` (texte, obligatoire) et `pages` (entier).', hint: 'titre TEXT NOT NULL',
+          start: '-- écris ta table ici\n', sol: 'CREATE TABLE livre (id_livre INTEGER PRIMARY KEY, titre TEXT NOT NULL, pages INTEGER);\n',
+          tests: [{ suffix: "INSERT INTO livre VALUES (1,'Dune',412); SELECT titre, pages FROM livre;", o: 'titre | pages\nDune | 412' }, { suffix: "INSERT OR IGNORE INTO livre (id_livre, titre) VALUES (2, NULL); SELECT COUNT(*) AS n FROM livre;", o: 'n\n0' }] }
+      ] },
+
+    { id: 'norm', n: 'Bien ranger : la normalisation', ic: '🧹',
+      intro: 'Éviter les doublons avec les formes normales 1FN, 2FN, 3FN.',
+      story: [
+        { say: 'Une bonne base ne répète jamais la même info. Ranger sans doublons, c’est normaliser !' },
+        { h: 'Image : le sac d’école' },
+        { p: 'Si tu écris ton adresse sur chaque cahier, quand tu déménages tu dois tout changer. Mieux vaut l’écrire UNE fois sur une fiche.' },
+        { fig: Fig.compare({ t: 'Avant', l: ['Adresse partout', 'Erreurs possibles'] }, { t: 'Après', l: ['Adresse 1 fois', 'Un seul endroit'] }, { cap: 'Une info = un seul endroit.' }) },
+        { h: '1FN : une case = une valeur' },
+        { p: 'Première forme normale : chaque case contient **une seule** valeur, pas une liste.' },
+        { fig: Fig.compare({ t: 'Mauvais', l: ['Lina | foot, judo'] }, { t: '1FN', l: ['Lina | foot', 'Lina | judo'] }, { cap: 'Une valeur par case.' }) },
+        { h: '2FN et 3FN' },
+        { p: '**2FN** : chaque attribut dépend de TOUTE la clé (pas d’un morceau). **3FN** : un attribut ne dépend que de la clé, pas d’un autre attribut.' },
+        { ex: 'Un défaut 3FN', p: 'Si ELEVE contient la salle de la classe, la salle dépend de la classe, pas de l’élève. On la déplace dans CLASSE.', fig: Fig.compare({ t: 'ELEVE (mauvais)', l: ['id_eleve', 'nom', 'id_classe', 'salle'] }, { t: 'Séparé', l: ['ELEVE(id, nom, #classe)', 'CLASSE(id, salle)'] }) },
+        { tip: 'Phrase magique : chaque attribut dépend « de la clé, de toute la clé, et rien que de la clé ».' },
+        { recap: ['1FN : une valeur par case.', '2FN : dépend de toute la clé.', '3FN : dépend de la clé seulement, pas d’un autre attribut.'] }
+      ],
+      ex: [
+        { id: 'norm_q1', n: 'Reconnaître 1FN', kind: 'qcm', q: 'Quelle case viole la 1FN ?', choices: ['"Lina"', '"foot, judo"', '"12"'], ans: 1, hint: 'Cherche la liste.', why: 'Deux valeurs dans une case : il faut une ligne par valeur.' },
+        { id: 'norm_q2', n: 'Reconnaître 3FN', kind: 'qcm', q: 'Dans ELEVE(id, nom, id_classe, salle_classe), quel défaut ?', choices: ['salle_classe dépend de id_classe', 'nom est en double', 'id n’est pas unique'], ans: 0, hint: 'La salle dépend de la classe.', why: 'Un attribut dépend d’un autre attribut : on le déplace dans CLASSE.' },
+        { id: 'norm_q3', n: 'La phrase magique', kind: 'qcm', q: 'Chaque attribut dépend de « la clé, toute la clé, et rien que la clé ». Ça résume :', choices: ['1FN seulement', '2FN et 3FN', 'le MCT'], ans: 1, hint: 'Toute la clé… rien que la clé.', why: '« Toute la clé » = 2FN, « rien que la clé » = 3FN.' }
+      ] }
+
   ] });
