@@ -28,6 +28,22 @@ function langTrack(S) {
         ex(S.id + '_f_liste', 'De 1 à n', 'Lis `n`. Affiche les nombres de 1 à n, un par ligne.', 'Une boucle de 1 à n.', rd('n') + '\n' + S.forprint('1', 'n'), rd('n') + '\n' + cm + ' une boucle ici', T3(0, [[3, '1\n2\n3'], [1, '1'], [5, '1\n2\n3\n4\n5']])),
         ex(S.id + '_f_total', 'Total de 1 à n', 'Lis `n`. Affiche 1 + 2 + … + n.', 'Une variable total, qu’on augmente dans la boucle.', rd('n') + '\n' + S.sum('n'), rd('n') + '\n' + cm + ' calcule le total', T3(0, [[4, 10], [1, 1], [100, 5050]]))] }
   ];
+  const X = (typeof LANG_X !== 'undefined') && LANG_X[S.id];
+  if (X) {
+    const last = X.zero ? 'à partir de 0' : 'à partir de 1', lastI = X.zero ? '4' : '5';
+    const mk = (id, n, q, hint, funcs, body, startBody, tests) => ({ id, n, q, hint, start: X.wf(funcs, startBody), sol: X.wf(funcs, body), tests });
+    const mkA = (id, n, q, hint, body, tests) => ({ id, n, q, hint, start: w(X.rdA + '\n' + cm + ' à toi de jouer'), sol: w(X.rdA + '\n' + body), tests });
+    L.push({ id: 'arr', n: 'Les tableaux', ic: '🧺', intro: 'Ranger plusieurs valeurs sous un seul nom.', txt: X.t.arr, demo: w(X.demoA),
+      ex: [
+        { id: S.id + '_a_q', n: 'Les cases', kind: 'qcm', q: 'Un tableau a 5 cases, numérotées ' + last + '. Quel est le numéro de la DERNIÈRE case ?', choices: ['4', '5', '6'], ans: X.zero ? 0 : 1, hint: 'Compte bien depuis le début.', why: 'Numérotées ' + last + ', la dernière porte le numéro ' + lastI + '.' },
+        mkA(S.id + '_a_max', 'Le plus grand', 'Lis `n`, puis `n` entiers (un par ligne). Affiche le plus grand.', 'Garde le meilleur trouvé dans une variable.', X.maxA, [{ i: '3\n4\n9\n2', o: '9' }, { i: '1\n7', o: '7' }, { i: '4\n-5\n-2\n-9\n-3', o: '-2' }]),
+        mkA(S.id + '_a_rev', 'À l’envers', 'Lis `n`, puis `n` entiers (un par ligne). Affiche-les dans l’ordre inverse, un par ligne.', 'Une boucle qui part de la fin.', X.revA, [{ i: '3\n1\n2\n3', o: '3\n2\n1' }, { i: '1\n5', o: '5' }, { i: '2\n8\n9', o: '9\n8' }])] });
+    L.push({ id: 'fn', n: 'Les fonctions', ic: '🧩', intro: 'Une fonction est une recette réutilisable.', txt: X.t.fn, demo: X.wf(X.fCarre, X.mCarre.split('\n').pop().replace(/\(carre n\)/, '(carre 5)').replace(/carre\(\$?n\)/, 'carre(5)')),
+      ex: [
+        { id: S.id + '_fn_q', n: 'À quoi sert return ?', kind: 'qcm', q: 'Dans une fonction, à quoi sert `return` (ou le résultat renvoyé) ?', choices: ['À renvoyer le résultat à celui qui appelle', 'À répéter la fonction', 'À effacer la fonction'], ans: 0, hint: 'La machine à jus rend du jus.', why: 'return renvoie le résultat à l’endroit où la fonction est appelée.' },
+        mk(S.id + '_fn_carre', 'La fonction carre', 'Écris une fonction `carre` qui renvoie le carré de son paramètre. Lis `n` et affiche `carre(n)`.', 'carre(x) = x * x', X.fCarre, X.mCarre, cm + ' écris carre puis affiche carre(n)', [{ i: '5', o: '25' }, { i: '0', o: '0' }, { i: '-3', o: '9' }]),
+        mk(S.id + '_fn_plus', 'Le plus grand de deux', 'Écris une fonction `plusgrand(a, b)`. Lis `a` puis `b` (un par ligne) et affiche `plusgrand(a, b)`.', 'if a > b renvoie a, sinon b.', X.fPlus, X.mPlus, cm + ' écris plusgrand puis affiche le résultat', [{ i: '3\n9', o: '9' }, { i: '9\n3', o: '9' }, { i: '4\n4', o: '4' }])] });
+  }
   return registerTrack({ id: S.id, ed: S.ed, grp: 'lang', n: S.n, ic: S.ic, col: S.col, off: S.off, d: S.d, lessons: L });
 }
 
