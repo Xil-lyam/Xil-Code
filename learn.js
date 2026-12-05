@@ -62,6 +62,7 @@ function homeView(p) {
   });
   });
   h += offlineCard();
+  h += '<button class="pt-back pt-back-b" data-pclose="1">✕ Fermer la bibliothèque et retourner à l’éditeur</button>';
   return h;
 }
 
@@ -148,7 +149,8 @@ function nextExercise(exId, trk) {
 lib.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || libTab !== 'path') return;
   const d = t.dataset, body = $('#lbBody');
-  if (d.pback) { pathState.v = d.pback; if (d.pback === 'home') pathState.trk = null; drawBody(); const bd = $('#lbBody'); if (bd) bd.scrollTop = 0; }
+  if (d.pclose) closeLib();
+  else if (d.pback) { pathState.v = d.pback; if (d.pback === 'home') pathState.trk = null; drawBody(); const bd = $('#lbBody'); if (bd) bd.scrollTop = 0; }
   else if (d.ptrk) { pathState = { v: 'track', trk: d.ptrk, les: null }; drawBody(); }
   else if (d.ples) { pathState.v = 'lesson'; pathState.les = d.ples; drawBody(); }
   else if (d.pex) startExercise(d.pex, pathState.trk);
