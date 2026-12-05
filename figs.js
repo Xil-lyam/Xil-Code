@@ -99,9 +99,9 @@ const Fig = (() => {
 
   /* scene : une rangée d'images (emojis) avec une légende sous chacune.  Fig.scene([{e:'🐶',t:'un chien'},{e:'🐱',t:'un chat'}]) */
   function scene(items, o = {}) {
-    const cw = Math.max(86, ...items.map(i => tw(i.t || '', 13) + 16)), size = o.size || 44; let g = '';
-    items.forEach((it, i) => { const cx = 10 + cw / 2 + i * cw; g += '<text x="' + cx + '" y="' + (size + 14) + '" text-anchor="middle" font-size="' + size + '">' + esc(it.e) + '</text>' + T(cx, size + 40, it.t || '', { s: 13 }); if (it.s) g += T(cx, size + 58, it.s, { c: 'ft sm' }); });
-    return wrap(20 + items.length * cw, size + (items.some(i => i.s) ? 68 : 52), g, o.cap);
+    const cw = Math.max(96, ...items.map(i => tw(i.t || '', 13) + 16)), size = o.size || 48; let g = '';
+    items.forEach((it, i) => { const cx = 10 + cw / 2 + i * cw; g += '<circle cx="' + cx + '" cy="' + (size / 2 + 8) + '" r="' + (size / 2 + 10) + '" class="fp"/><text x="' + cx + '" y="' + (size + 14) + '" text-anchor="middle" font-size="' + size + '">' + esc(it.e) + '</text>' + T(cx, size + 40, it.t || '', { s: 13 }); if (it.s) g += T(cx, size + 58, it.s, { c: 'ft sm' }); });
+    return wrap(20 + items.length * cw, size + (items.some(i => i.s) ? 74 : 58), g, o.cap);
   }
 
   /* tree : arbre (balises HTML, dossiers, décisions).  Fig.tree({n:'html', c:[{n:'head'},{n:'body', c:[{n:'h1'},{n:'p'}]}]}) */

@@ -111,7 +111,8 @@ function storyHtml(l, T) {
     if (b.p) h += '<p>' + mx(b.p) + '</p>';
     if (b.fig) h += b.fig;
     if (b.code) h += '<pre>' + hl(b.code, lang) + '</pre>' + (b.run === false ? '' : '<div class="act"><button data-pcode="' + i + '">▶ ' + (T.ed === 'htmlx' ? 'Voir le résultat' : 'Essayer ce code') + '</button></div>');
-    if (b.out) h += '<div class="pt-res"><span>Résultat</span><pre>' + esc(b.out) + '</pre></div>';
+    if (b.code && T.ed === 'htmlx') { const src = /<html|<!doctype/i.test(b.code) ? b.code : '<!DOCTYPE html><meta charset="utf-8"><body style="font:16px system-ui;margin:12px">' + b.code; h += '<div class="pt-browser"><div class="bar"><i></i><i></i><i></i><span>ma-page.html</span></div><iframe sandbox="allow-scripts" srcdoc="' + esc(src).replace(/"/g, '&quot;') + '"></iframe></div>'; }
+    if (b.out && !(T.ed === 'htmlx' && /^\(/.test(b.out))) h += '<div class="pt-res"><span>Résultat</span><pre>' + esc(b.out) + '</pre></div>';
     if (card) h += '</div>';
     return h;
   }).join('');
