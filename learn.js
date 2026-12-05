@@ -79,7 +79,7 @@ function offlineCard() {
 
 function trackView(p) {
   const T = TRK[pathState.trk], s = trackStats(T.id);
-  let h = '<div class="pt-head" style="--c:' + T.col + '"><span class="ic">' + T.ic + '</span><div><h2>' + T.n + '</h2>' + bar(s.pct) + '<small>' + T.lessons.length + ' leçons · ' + s.n + ' / ' + s.total + ' exercices · ' + s.pct + ' %</small></div></div>';
+  let h = '<button class="pt-back" data-pback="home">← Tous les parcours</button><div class="pt-head" style="--c:' + T.col + '"><span class="ic">' + T.ic + '</span><div><h2>' + T.n + '</h2>' + bar(s.pct) + '<small>' + T.lessons.length + ' leçons · ' + s.n + ' / ' + s.total + ' exercices · ' + s.pct + ' %</small></div></div>';
   h += '<p class="pt-sub">' + esc(T.d) + '</p>';
   T.lessons.forEach(l => {
     const ls = lessonStats(l, T.id), done = ls.n === ls.total;
@@ -119,14 +119,14 @@ function storyHtml(l, T) {
 function lessonView(p) {
   const T = TRK[pathState.trk], l = lesOf(T.id, pathState.les), ls = lessonStats(l, T.id);
   const L = T.lessons, i = L.indexOf(l), prev = L[i - 1], next = L[i + 1];
-  let h = '<div class="ad pt-lesson"><div style="color:var(--m);font:12px system-ui;margin-bottom:4px">' + T.ic + ' ' + T.n + ' · Leçon ' + l.num + ' sur ' + L.length + '</div>' +
+  let h = '<div class="ad pt-lesson"><button class="pt-back" data-pback="track">← Retour au parcours</button><div style="color:var(--m);font:12px system-ui;margin-bottom:4px">' + T.ic + ' ' + T.n + ' · Leçon ' + l.num + ' sur ' + L.length + '</div>' +
     '<h2>' + l.ic + ' ' + esc(l.n) + '</h2>' + storyHtml(l, T) +
     '<div class="lb-cat"><h2>🎯 Exercices</h2><span>' + ls.n + ' / ' + ls.total + ' réussis</span></div>';
   l.ex.forEach(e => {
     const ok = isPassed(p, e.id, T.id);
     h += '<button class="al pt-ex' + (ok ? ' ok' : '') + '" data-pex="' + e.id + '"><span class="t1">' + (ok ? '✓ ' : '') + (e.kind === 'qcm' ? 'Question ' : 'Exercice ') + e.num + ' · ' + esc(e.n) + '<span class="ok">' + (ok ? 'Réussi' : 'À faire →') + '</span></span><span class="d" style="display:block;margin-top:5px;color:var(--m);font:13px/1.4 system-ui">' + esc(e.q) + '</span></button>';
   });
-  h += '<div class="nav">' + (prev ? '<button data-ples="' + prev.id + '">← ' + esc(prev.n) + '</button>' : '') + (next ? '<button data-ples="' + next.id + '">' + esc(next.n) + ' →</button>' : '') + '</div></div>';
+  h += '<button class="pt-back pt-back-b" data-pback="track">↩ Retour à la liste des leçons</button><div class="nav">' + (prev ? '<button data-ples="' + prev.id + '">← ' + esc(prev.n) + '</button>' : '') + (next ? '<button data-ples="' + next.id + '">' + esc(next.n) + ' →</button>' : '') + '</div></div>';
   return h;
 }
 
@@ -148,7 +148,8 @@ function nextExercise(exId, trk) {
 lib.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t || libTab !== 'path') return;
   const d = t.dataset, body = $('#lbBody');
-  if (d.ptrk) { pathState = { v: 'track', trk: d.ptrk, les: null }; drawBody(); }
+  if (d.pback) { pathState.v = d.pback; if (d.pback === 'home') pathState.trk = null; drawBody(); const bd = $('#lbBody'); if (bd) bd.scrollTop = 0; }
+  else if (d.ptrk) { pathState = { v: 'track', trk: d.ptrk, les: null }; drawBody(); }
   else if (d.ples) { pathState.v = 'lesson'; pathState.les = d.ples; drawBody(); }
   else if (d.pex) startExercise(d.pex, pathState.trk);
   else if (d.pcode) { const T = TRK[pathState.trk], l = lesOf(T.id, pathState.les), b = (l.story || LESSON_STORY[l.id] || [])[+d.pcode]; const code = b && (typeof b.code === 'object' ? b.code[T.id] : b.code); if (code) { openLang(T.ed, code); setTimeout(() => { if (cur === T.ed) runCode(); }, 200); } }
