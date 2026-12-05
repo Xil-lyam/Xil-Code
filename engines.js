@@ -415,9 +415,9 @@ const Lisp = (() => {
 
 /* ═════════════════════════ Moteurs téléchargeables (WebAssembly / JS) : SQL, Lua, C, C++ ═════════════════════════ */
 const LIBS = {
-  sql: { n: 'SQL (SQLite)', files: [['sql-wasm.js', 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js', 'text'], ['sql-wasm.wasm', 'https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.wasm', 'bin']] },
-  lua: { n: 'Lua', files: [['fengari.js', 'https://cdn.jsdelivr.net/npm/fengari@0.1.4/dist/fengari.min.js', 'text']] },
-  cpp: { n: 'C et C++', files: [['JSCPP.js', 'https://cdn.jsdelivr.net/npm/JSCPP@2.0.9/dist/JSCPP.es5.min.js', 'text']] }
+  sql: { n: 'SQL (SQLite)', files: [['sql-wasm.js', ['https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js', 'https://unpkg.com/sql.js@1.10.3/dist/sql-wasm.js'], 'text'], ['sql-wasm.wasm', ['https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.wasm', 'https://unpkg.com/sql.js@1.10.3/dist/sql-wasm.wasm'], 'bin']] },
+  lua: { n: 'Lua', files: [['fengari.js', ['https://cdn.jsdelivr.net/npm/fengari@0.1.4/dist/fengari.min.js', 'https://unpkg.com/fengari@0.1.4/dist/fengari.min.js', 'https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js', 'https://unpkg.com/fengari-web@0.1.4/dist/fengari-web.js'], 'text']] },
+  cpp: { n: 'C et C++', files: [['JSCPP.js', ['https://cdn.jsdelivr.net/npm/JSCPP@2.0.9/dist/JSCPP.es5.min.js', 'https://unpkg.com/JSCPP@2.0.9/dist/JSCPP.es5.min.js'], 'text']] }
 };
 const LIB_OF = { sql: 'sql', lua: 'lua', c: 'cpp', cpp: 'cpp' };
 const libCache = {};
@@ -425,7 +425,9 @@ const libMark = k => { try { localStorage.setItem('xb.eng.' + k, '1'); } catch (
 async function libFetch(f, base) {
   // 1) dossier local ./libs/ (si l'élève y a mis les fichiers), 2) internet (puis mis en cache par le service worker)
   const [name, url, kind] = f; const tryUrl = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return kind === 'bin' ? r.arrayBuffer() : r.text(); };
-  try { return await tryUrl('./libs/' + name); } catch (e) { return tryUrl(url); }
+  const urls = [].concat(url); let last;
+  for (const u of ['./libs/' + name].concat(urls)) { try { return await tryUrl(u); } catch (e) { last = e; } }
+  throw last;
 }
 function libLoad(key) {
   if (!libCache[key]) libCache[key] = Promise.all(LIBS[key].files.map(f => libFetch(f))).then(r => { libMark(key); return r; }).catch(e => { delete libCache[key]; throw e; });
@@ -513,7 +515,9 @@ const Eng = {
   },
   /** Télécharge tous les moteurs pour les garder hors-ligne. */
   async prefetch(onProgress) {
-    const keys = Object.keys(LIBS); let done = 0;
-    for (const k of keys) { await libLoad(k); done++; onProgress && onProgress(done / keys.length, LIBS[k].n); }
+    const keys = Object.keys(LIBS); let done = 0; const bad = [];
+    for (const k of keys) { try { await libLoad(k); } catch (e) { bad.push(LIBS[k].n); } done++; onProgress && onProgress(done / keys.length, LIBS[k].n); }
+    if (bad.length) { const e = new Error('lib'); e.bad = bad; throw e; }
   }
+
 };
