@@ -152,5 +152,67 @@
           { id: 'join_q1', n: 'Quel JOIN ?', kind: 'qcm', q: 'Pour lister TOUS les élèves, même ceux sans note :', choices: ['JOIN', 'LEFT JOIN', 'ORDER BY'], ans: 1, hint: 'On garde la table de gauche entière.', why: 'LEFT JOIN garde toutes les lignes de la table de gauche.' },
           Q('join_maths', 'Notes de maths', "Affiche `nom` et `valeur` (la note) des notes de 'maths', triées par nom.", 'JOIN note n ON n.eleve_id = e.id', "SELECT e.nom, n.valeur FROM eleve e JOIN note n ON n.eleve_id = e.id WHERE n.matiere = 'maths' ORDER BY e.nom;", 'nom | valeur\nLina | 15\nSara | 18\nTom | 9', D2),
           Q('join_sans', 'Sans note', 'Affiche le `nom` des élèves qui n’ont AUCUNE note, trié par nom.', 'LEFT JOIN ... WHERE n.id IS NULL', 'SELECT e.nom FROM eleve e LEFT JOIN note n ON n.eleve_id = e.id WHERE n.id IS NULL ORDER BY e.nom;', 'nom\nEmma\nHugo\nZoé', D2)] }
+      ,{ id: 'null', n: 'NULL et CASE', ic: '🕳️', intro: 'NULL veut dire « pas de valeur » ; CASE choisit une valeur selon une condition.',
+        story: [
+          { say: 'Parfois, on ne connaît pas une information. En SQL, on dit qu’elle vaut NULL.' },
+          { h: 'Image : la case vide' },
+          { p: 'Sur une fiche de club, la salle n’est pas encore choisie : la case reste **vide**. Ce n’est ni zéro, ni un texte vide : c’est **NULL**, « on ne sait pas ».' },
+          { fig: Fig.table('club', ['id', 'nom', 'salle'], [[1, 'Échecs', 'B12'], [2, 'Théâtre', 'NULL'], [3, 'Foot', 'NULL'], [4, 'Chorale', 'A01']], { pk: 0, hl: [[1, 2], [2, 2]], cap: 'Deux clubs n’ont pas encore de salle.' }) },
+          { ex: 'Trouver les cases vides', p: 'On teste avec `IS NULL` (jamais `= NULL`).', code: D1 + "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT);\nINSERT INTO club VALUES (1,'Échecs','B12'),(2,'Théâtre',NULL),(3,'Foot',NULL),(4,'Chorale','A01');\nSELECT nom FROM club WHERE salle IS NULL;", out: 'nom\nThéâtre\nFoot' },
+          { h: 'Remplacer le vide' },
+          { p: '`COALESCE(salle, \'à définir\')` donne la salle, ou « à définir » si elle est NULL.' },
+          { code: D1 + "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT);\nINSERT INTO club VALUES (1,'Échecs','B12'),(2,'Théâtre',NULL);\nSELECT nom, COALESCE(salle, 'à définir') AS lieu FROM club;", out: 'nom | lieu\nÉchecs | B12\nThéâtre | à définir' },
+          { h: 'CASE : un « si… alors… sinon »' },
+          { fig: Fig.flow(['age >= 13 ?', 'oui → « grand »', 'non → « petit »'], { cap: 'CASE choisit un texte selon la condition.' }) },
+          { code: D1 + "SELECT nom, CASE WHEN age >= 13 THEN 'grand' ELSE 'petit' END AS taille FROM eleve ORDER BY id;", out: 'nom | taille\nLina | petit\nTom | petit\nSara | petit\nNoé | grand\nEmma | petit\nHugo | grand\nZoé | petit' },
+          { warn: '`COUNT(*)` compte toutes les lignes, mais `COUNT(salle)` ignore les NULL !' },
+          { recap: ['NULL = pas de valeur.', 'IS NULL / IS NOT NULL pour tester.', 'COALESCE remplace NULL ; CASE choisit selon une condition.'] }],
+        ex: [
+          { id: 'null_q1', n: 'Le bon test', kind: 'qcm', q: 'Comment teste-t-on qu’une salle est vide ?', choices: ['salle = NULL', 'salle IS NULL', 'salle = \'\''], ans: 1, hint: 'NULL ne se compare pas avec =.', why: 'On écrit IS NULL.' },
+          Q('null_vides', 'Clubs sans salle', 'Affiche le `nom` des clubs dont la salle est NULL (dans l’ordre des id).', 'WHERE salle IS NULL', 'SELECT nom FROM club WHERE salle IS NULL ORDER BY id;', 'nom\nThéâtre\nFoot', D1 + "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT);\nINSERT INTO club VALUES (1,'Échecs','B12'),(2,'Théâtre',NULL),(3,'Foot',NULL),(4,'Chorale','A01');\n"),
+          Q('null_count', 'Salles connues', 'Affiche le nombre de clubs qui ont une salle, dans une colonne `n`.', 'COUNT(salle) ignore les NULL.', 'SELECT COUNT(salle) AS n FROM club;', 'n\n2', D1 + "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT);\nINSERT INTO club VALUES (1,'Échecs','B12'),(2,'Théâtre',NULL),(3,'Foot',NULL),(4,'Chorale','A01');\n"),
+          Q('null_case', 'Grand ou petit', "Affiche `nom` et `taille` : 'grand' si l’âge est au moins 13, sinon 'petit'. Ordre : id.", 'CASE WHEN age >= 13 THEN … ELSE … END', "SELECT nom, CASE WHEN age >= 13 THEN 'grand' ELSE 'petit' END AS taille FROM eleve ORDER BY id;", 'nom | taille\nLina | petit\nTom | petit\nSara | petit\nNoé | grand\nEmma | petit\nHugo | grand\nZoé | petit')] },
+
+      { id: 'sub', n: 'Requêtes dans une requête', ic: '🪆', intro: 'Une sous-requête est une question posée à l’intérieur d’une autre.',
+        story: [
+          { say: 'Parfois, il faut d’abord poser une petite question avant de poser la grande !' },
+          { h: 'Image : deux questions emboîtées' },
+          { p: '« Qui est plus âgé que la moyenne ? » Il faut d’abord **calculer la moyenne**, puis comparer. SQL le fait en emboîtant deux requêtes.' },
+          { fig: Fig.flow(['❶ petite question : moyenne d’âge = 12', '❷ grande question : âge > 12 ?'], { v: true, cap: 'La requête dans les parenthèses est exécutée en premier.' }) },
+          { ex: 'Plus âgés que la moyenne', code: D1 + 'SELECT nom FROM eleve WHERE age > (SELECT AVG(age) FROM eleve) ORDER BY id;', out: 'nom\nNoé\nHugo' },
+          { h: 'Avec IN : une liste' },
+          { p: 'Une sous-requête peut renvoyer une liste. `IN` vérifie si une valeur est dans cette liste.' },
+          { ex: 'Élèves qui ont une note en maths', code: D2 + "SELECT nom FROM eleve WHERE id IN (SELECT eleve_id FROM note WHERE matiere = 'maths') ORDER BY nom;", out: 'nom\nLina\nSara\nTom' },
+          { fig: Fig.scene([{ e: '📝', t: 'notes de maths' }, { e: '🔎', t: 'ids trouvés : 1, 2, 3' }, { e: '🧒', t: 'noms correspondants' }], { cap: 'La liste d’ids sert de filtre.' }) },
+          { tip: 'Teste d’abord la petite requête seule : tu vois ce qu’elle renvoie.' },
+          { warn: 'Une sous-requête avec `=` doit renvoyer UNE seule valeur. Pour plusieurs, utilise IN.' },
+          { recap: ['Une sous-requête s’écrit entre parenthèses.', 'Elle est exécutée en premier.', '= pour une valeur, IN pour une liste.'] }],
+        ex: [
+          { id: 'sub_q1', n: 'Qui passe en premier ?', kind: 'qcm', q: 'Dans `WHERE age > (SELECT AVG(age) FROM eleve)`, qu’est-ce qui s’exécute d’abord ?', choices: ['La requête principale', 'La requête entre parenthèses', 'Les deux en même temps'], ans: 1, hint: 'Il faut connaître la moyenne avant de comparer.', why: 'La sous-requête calcule d’abord la moyenne.' },
+          Q('sub_moy', 'Au-dessus de la moyenne', 'Affiche le `nom` des élèves plus âgés que la moyenne des âges (ordre : id).', 'age > (SELECT AVG(age) FROM eleve)', 'SELECT nom FROM eleve WHERE age > (SELECT AVG(age) FROM eleve) ORDER BY id;', 'nom\nNoé\nHugo'),
+          Q('sub_tom', 'Les camarades de Tom', "Affiche le `nom` des élèves de la même classe que Tom (sans Tom).", "classe = (SELECT classe FROM eleve WHERE nom = 'Tom')", "SELECT nom FROM eleve WHERE classe = (SELECT classe FROM eleve WHERE nom = 'Tom') AND nom <> 'Tom';", 'nom\nEmma'),
+          Q('sub_in', 'Avec une note de maths', "Affiche le `nom` des élèves qui ont une note en 'maths' (ordre alphabétique).", 'id IN (SELECT eleve_id FROM note WHERE …)', "SELECT nom FROM eleve WHERE id IN (SELECT eleve_id FROM note WHERE matiere = 'maths') ORDER BY nom;", 'nom\nLina\nSara\nTom', D2)] },
+
+      { id: 'tables', n: 'Créer ses tables et ses index', ic: '🏗️', intro: 'CREATE TABLE avec règles, et INDEX pour chercher plus vite.',
+        story: [
+          { say: 'Tu as appris à lire. Maintenant, construisons nos propres tables, solides et rapides !' },
+          { h: 'Image : l’étagère' },
+          { p: 'Avant de ranger, on construit l’étagère : on décide des cases (colonnes) et des règles (qui a le droit de rentrer).' },
+          { fig: Fig.table('prof', ['id', 'nom', 'matiere'], [[1, 'Mme Dupont', 'maths'], [2, 'M. Martin', 'sport']], { pk: 0, cap: 'La table prof que l’on va créer.' }) },
+          { ex: 'Créer une table', code: 'CREATE TABLE prof (\n  id INTEGER PRIMARY KEY,\n  nom TEXT NOT NULL,\n  matiere TEXT\n);\nINSERT INTO prof VALUES (1, \'Mme Dupont\', \'maths\');\nSELECT nom FROM prof;', out: 'nom\nMme Dupont' },
+          { h: 'Les règles (contraintes)' },
+          { fig: Fig.table('Contraintes', ['mot', 'règle'], [['PRIMARY KEY', 'unique, identifie la ligne'], ['NOT NULL', 'ne peut pas être vide'], ['UNIQUE', 'pas deux fois la même valeur'], ['DEFAULT x', 'valeur si on ne dit rien']]) },
+          { h: 'L’index : le sommaire du livre' },
+          { p: 'Pour trouver un mot dans un gros livre, on lit le **sommaire**. Un **index** est le sommaire d’une colonne : les recherches deviennent rapides.' },
+          { code: D1 + 'CREATE INDEX idx_nom ON eleve(nom);', run: false },
+          { tip: 'Crée un index sur les colonnes que tu cherches souvent (nom, email…).' },
+          { warn: 'Trop d’index ralentit les ajouts. Ne mets pas un index partout !' },
+          { recap: ['CREATE TABLE définit colonnes et règles.', 'PRIMARY KEY, NOT NULL, UNIQUE, DEFAULT.', 'CREATE INDEX accélère la recherche.'] }],
+        ex: [
+          { id: 'tables_q1', n: 'Quelle règle ?', kind: 'qcm', q: 'Quelle règle interdit une colonne vide ?', choices: ['UNIQUE', 'NOT NULL', 'DEFAULT'], ans: 1, hint: 'Pas NULL.', why: 'NOT NULL interdit la valeur vide.' },
+          M('tables_prof', 'Table prof', 'Crée la table `prof` : `id` (entier, clé primaire), `nom` (texte, obligatoire), `matiere` (texte).', 'nom TEXT NOT NULL', 'CREATE TABLE prof (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, matiere TEXT);', [{ suffix: "INSERT INTO prof VALUES (1,'Mme Dupont','maths'); SELECT nom, matiere FROM prof;", o: 'nom | matiere\nMme Dupont | maths' }, { suffix: "INSERT OR IGNORE INTO prof (id, nom) VALUES (2, NULL); SELECT COUNT(*) AS n FROM prof;", o: 'n\n0' }], ''),
+          M('tables_index', 'Un index', 'Crée un index nommé `idx_nom` sur la colonne `nom` de la table `eleve`.', 'CREATE INDEX idx_nom ON eleve(nom);', 'CREATE INDEX idx_nom ON eleve(nom);', [{ suffix: "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_nom';", o: 'name\nidx_nom' }, { suffix: "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND tbl_name = 'eleve';", o: 'n\n1' }]),
+          M('tables_defaut', 'Valeur par défaut', "Crée `club` avec `id` (clé primaire), `nom` (texte) et `salle` (texte, valeur par défaut 'à définir').", "salle TEXT DEFAULT 'à définir'", "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT DEFAULT 'à définir');", [{ suffix: "INSERT INTO club (id, nom) VALUES (1,'Foot'); SELECT nom, salle FROM club;", o: 'nom | salle\nFoot | à définir' }, { suffix: "INSERT INTO club VALUES (2,'Chorale','A01'); SELECT salle FROM club WHERE id = 2;", o: 'salle\nA01' }], '')] }
+
     ] });
 })();
