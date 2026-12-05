@@ -169,9 +169,9 @@ async function prepareOffline(btn) {
   const fails = [];
   upd(0);
   try { await PyRun.prefetch((f, n) => upd(f * 0.8, n)); } catch (er) { fails.push('Python'); }
-  try { await Eng.prefetch(f => upd(0.8 + f * 0.2)); } catch (er) { (er.bad || ['SQL / Lua / C / C++']).forEach(x => fails.push(x)); }
+  try { await Eng.prefetch(f => upd(0.8 + f * 0.2)); } catch (er) { (er.bad || ['SQL / Lua / C / C++']).forEach(x => fails.push(x)); window.__offWhy = (er.why || []).join('\n'); }
   if (!fails.length) { btn.textContent = '✔ Tout est prêt hors-ligne'; msg.textContent = 'C’est fait ! Python, SQL, Lua, C et C++ marchent maintenant sans connexion, même si tu fermes l’appli.'; msg.className = 'ok'; }
-  else { btn.disabled = false; btn.textContent = '⬇ Réessayer'; msg.textContent = 'Impossible de télécharger : ' + fails.join(', ') + '. Vérifie ta connexion internet et réessaie.'; msg.className = 'bad'; }
+  else { btn.disabled = false; btn.textContent = '⬇ Réessayer'; msg.textContent = 'Impossible de télécharger : ' + fails.join(', ') + '. Vérifie ta connexion internet et réessaie.'; msg.className = 'bad'; if (window.__offWhy) { const pre = document.createElement('pre'); pre.style.cssText = 'white-space:pre-wrap;font:11px/1.4 monospace;margin-top:8px;opacity:.8'; pre.textContent = 'Détail technique (à me montrer) :\n' + window.__offWhy; msg.appendChild(pre); } }
 }
 
 /* ═════════════════════════ Exercice en cours ═════════════════════════ */

@@ -425,9 +425,9 @@ const libMark = k => { try { localStorage.setItem('xb.eng.' + k, '1'); } catch (
 async function libFetch(f, base) {
   // 1) dossier local ./libs/ (si l'élève y a mis les fichiers), 2) internet (puis mis en cache par le service worker)
   const [name, url, kind] = f; const tryUrl = async u => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return kind === 'bin' ? r.arrayBuffer() : r.text(); };
-  const urls = [].concat(url); let last;
-  for (const u of ['./libs/' + name].concat(urls)) { try { return await tryUrl(u); } catch (e) { last = e; } }
-  throw last;
+  const urls = [].concat(url); const errs = [];
+  for (const u of ['./libs/' + name].concat(urls)) { try { return await tryUrl(u); } catch (e) { errs.push(u.replace(/^https?:\/\//, '').split('/').slice(0, 3).join('/') + ' → ' + (e && e.message || e)); } }
+  const er = new Error(errs.join(' | ')); er.detail = errs.slice(1).join('\n'); throw er;
 }
 function libLoad(key) {
   if (!libCache[key]) libCache[key] = Promise.all(LIBS[key].files.map(f => libFetch(f))).then(r => { libMark(key); return r; }).catch(e => { delete libCache[key]; throw e; });
@@ -516,8 +516,8 @@ const Eng = {
   /** Télécharge tous les moteurs pour les garder hors-ligne. */
   async prefetch(onProgress) {
     const keys = Object.keys(LIBS); let done = 0; const bad = [];
-    for (const k of keys) { try { await libLoad(k); } catch (e) { bad.push(LIBS[k].n); } done++; onProgress && onProgress(done / keys.length, LIBS[k].n); }
-    if (bad.length) { const e = new Error('lib'); e.bad = bad; throw e; }
+    for (const k of keys) { try { await libLoad(k); } catch (e) { bad.push(LIBS[k].n); (this.why = this.why || []).push(e.detail || String(e && e.message)); } done++; onProgress && onProgress(done / keys.length, LIBS[k].n); }
+    if (bad.length) { const e = new Error('lib'); e.bad = bad; e.why = this.why; this.why = null; throw e; }
   }
 
 };
