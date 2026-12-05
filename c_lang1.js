@@ -2,7 +2,7 @@
    Les histoires illustrées viennent de LESSON_STORY (ids print, var, cond, for) ; chaque langage donne le texte + le code. */
 function langTrack(S) {
   const ind = (s, n) => s.split('\n').map(l => l ? ' '.repeat(n) + l : l).join('\n');
-  const w = b => S.w(ind(b, S.ind || 2));
+  const w = b => S.w(ind(b, S.ind === undefined ? 2 : S.ind));
   const ex = (id, n, q, hint, body, startBody, tests, qcm) => qcm ? Object.assign({ id, n, kind: 'qcm' }, qcm) : { id, n, q, hint, start: w(startBody), sol: w(body), tests };
   const rd = S.rd, pr = S.pr, cm = S.cm;
   const T3 = (f, ins) => ins.map(i => ({ i: String(i[0]), o: String(i[1]) }));
