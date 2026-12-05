@@ -417,7 +417,7 @@ const Lisp = (() => {
 const LIBS = {
   sql: { n: 'SQL (SQLite)', files: [['sql-wasm.js', ['https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.js', 'https://unpkg.com/sql.js@1.10.3/dist/sql-wasm.js'], 'text'], ['sql-wasm.wasm', ['https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-wasm.wasm', 'https://unpkg.com/sql.js@1.10.3/dist/sql-wasm.wasm'], 'bin']] },
   lua: { n: 'Lua', files: [['fengari.js', ['https://cdn.jsdelivr.net/npm/fengari@0.1.4/dist/fengari.min.js', 'https://unpkg.com/fengari@0.1.4/dist/fengari.min.js', 'https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js', 'https://unpkg.com/fengari-web@0.1.4/dist/fengari-web.js'], 'text']] },
-  cpp: { n: 'C et C++', files: [['JSCPP.js', ['https://cdn.jsdelivr.net/npm/JSCPP@2.0.9/dist/JSCPP.es5.min.js', 'https://cdn.jsdelivr.net/npm/jscpp@2.0.9/dist/JSCPP.es5.min.js', 'https://unpkg.com/JSCPP@2.0.9/dist/JSCPP.es5.min.js', 'https://unpkg.com/jscpp@2.0.9/dist/JSCPP.es5.min.js', 'https://cdn.jsdelivr.net/gh/felixhao28/JSCPP@master/dist/JSCPP.es5.min.js'], 'text']] }
+  cpp: { n: 'C et C++', files: [['JSCPP.js', ['https://cdn.jsdelivr.net/gh/felixhao28/JSCPP@gh-pages/dist/JSCPP.es5.min.js', 'https://raw.githubusercontent.com/felixhao28/JSCPP/gh-pages/dist/JSCPP.es5.min.js', 'https://cdn.jsdelivr.net/npm/JSCPP@2.0.9/dist/JSCPP.es5.min.js', 'https://unpkg.com/JSCPP@2.0.9/dist/JSCPP.es5.min.js'], 'text']] }
 };
 const LIB_OF = { sql: 'sql', lua: 'lua', c: 'cpp', cpp: 'cpp' };
 const libCache = {};
