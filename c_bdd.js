@@ -1,3 +1,6 @@
+/* Données d'exemple pour les exercices de requêtes (médiathèque) */
+const _MED = "CREATE TABLE adherent (id_adh INTEGER PRIMARY KEY, nom TEXT);\nCREATE TABLE livre (id_livre INTEGER PRIMARY KEY, titre TEXT);\nCREATE TABLE emprunt (id_adh INTEGER, id_livre INTEGER, date_emprunt TEXT, PRIMARY KEY (id_adh, id_livre));\nINSERT INTO adherent VALUES (1,'Lina'),(2,'Tom'),(3,'Sara');\nINSERT INTO livre VALUES (1,'Dune'),(2,'Emma'),(3,'Heidi');\nINSERT INTO emprunt VALUES (1,1,'02/12'),(1,2,'03/12'),(2,1,'04/12');\n";
+const _QB = (id, n, q, hint, sol, o) => ({ id, n, q, hint, start: _MED + '-- ta requête ici\n', sol: _MED + sol + '\n', tests: [{ suffix: '', o }, { suffix: '', o }] });
 /* Parcours « Bases de données (Merise) » — MCD, MCT, MLD, MPD */
 registerTrack({
   id: 'bdd', ed: 'sql', grp: 'data', n: 'Bases de données (Merise)', ic: '🧩', col: '#8e5bd0', off: 'eng',
@@ -204,5 +207,86 @@ registerTrack({
         { id: 'norm_q2', n: 'Reconnaître 3FN', kind: 'qcm', q: 'Dans ELEVE(id, nom, id_classe, salle_classe), quel défaut ?', choices: ['salle_classe dépend de id_classe', 'nom est en double', 'id n’est pas unique'], ans: 0, hint: 'La salle dépend de la classe.', why: 'Un attribut dépend d’un autre attribut : on le déplace dans CLASSE.' },
         { id: 'norm_q3', n: 'La phrase magique', kind: 'qcm', q: 'Chaque attribut dépend de « la clé, toute la clé, et rien que la clé ». Ça résume :', choices: ['1FN seulement', '2FN et 3FN', 'le MCT'], ans: 1, hint: 'Toute la clé… rien que la clé.', why: '« Toute la clé » = 2FN, « rien que la clé » = 3FN.' }
       ] }
+
+    ,{ id: 'dico', n: 'Le dictionnaire de données', ic: '📚', intro: 'Un tableau qui décrit chaque information : nom, type, taille, règle.',
+      story: [
+        { say: 'Avant de dessiner, on fait la liste de TOUT ce qu’on veut ranger. C’est le dictionnaire de données !' },
+        { h: 'Image : la liste de courses' },
+        { p: 'Avant d’aller au magasin, tu écris la liste : « lait, 2 litres », « pain, 1 »… Le **dictionnaire de données** est la liste de toutes les informations d’un projet.' },
+        { fig: Fig.table('Dictionnaire (extrait)', ['code', 'signification', 'type', 'taille'], [['nom_adh', 'nom de l’adhérent', 'texte', '30'], ['date_nais', 'date de naissance', 'date', '–'], ['titre', 'titre du livre', 'texte', '60'], ['nb_pages', 'nombre de pages', 'entier', '–']], { cap: 'Chaque ligne = une information.' }) },
+        { h: 'Comment bien nommer ?' },
+        { p: 'Un code court, sans espace ni accent, qui dit ce que c’est : `nom_adh` plutôt que `x`. On note aussi son **type** : texte, entier, date…' },
+        { fig: Fig.compare({ t: 'Bien', l: ['nom_adh', 'date_emprunt', 'prix_ht'] }, { t: 'À éviter', l: ['x', 'La Date !', 'le prix (€)'] }, { cap: 'Clair, court, sans accents ni espaces.' }) },
+        { h: 'À quoi ça sert ?' },
+        { p: 'On s’en sert pour **trouver les entités** : on regroupe les informations qui parlent de la même chose (nom_adh, date_nais → ADHERENT) et on repère celles qui sont calculables (à ne pas stocker).' },
+        { fig: Fig.scene([{ e: '📝', t: 'liste des infos' }, { e: '🗂️', t: 'regrouper par sujet' }, { e: '🧱', t: 'entités du MCD' }], { cap: 'Du dictionnaire au MCD.' }) },
+        { tip: 'Une information qu’on peut calculer (l’âge à partir de la date de naissance) ne se stocke pas.' },
+        { warn: 'Ne mets pas deux informations dans une seule (« adresse complète ») : sépare rue, code postal, ville.' },
+        { recap: ['Dictionnaire = liste de toutes les informations.', 'Code, signification, type, taille.', 'On regroupe par sujet pour trouver les entités.'] }],
+      ex: [
+        { id: 'dico_q1', n: 'À stocker ou pas ?', kind: 'qcm', q: 'Laquelle de ces informations ne doit PAS être stockée (elle se calcule) ?', choices: ['date de naissance', 'âge', 'nom'], ans: 1, hint: 'Elle change chaque année.', why: 'L’âge se calcule à partir de la date de naissance.' },
+        { id: 'dico_q2', n: 'Bien nommer', kind: 'qcm', q: 'Quel est le meilleur code pour « la date d’emprunt » ?', choices: ['Date d’emprunt', 'date_emprunt', 'd'], ans: 1, hint: 'Court, clair, sans espace.', why: 'date_emprunt : clair, sans espace ni accent.' },
+        { id: 'dico_q3', n: 'Quel type ?', kind: 'qcm', q: 'Quel type pour « nombre de pages » ?', choices: ['texte', 'entier', 'date'], ans: 1, hint: 'On peut compter dessus.', why: 'Un nombre de pages est un entier.' }] },
+
+    { id: 'etude', n: 'Étude de cas : la médiathèque', ic: '🏛️', intro: 'On construit toute la base de la médiathèque, du dessin aux tables.',
+      story: [
+        { say: 'On met tout ensemble ! Une vraie petite base de données, étape par étape.' },
+        { h: 'Étape 1 : le MCD' },
+        { p: 'Un adhérent emprunte des livres. Un livre est emprunté par plusieurs adhérents au cours du temps. La date est portée par l’emprunt.' },
+        { fig: Fig.mcd({ ents: [{ n: 'ADHERENT', a: ['id_adh', 'nom'], at: [0, 0] }, { n: 'LIVRE', a: ['id_livre', 'titre'], at: [2, 0] }], rels: [{ from: 0, to: 1, n: 'EMPRUNTER', cf: '0,n', ct: '0,n', a: ['date_emprunt'] }] }) },
+        { h: 'Étape 2 : le MLD' },
+        { p: 'Deux entités → deux tables. L’association n–n → une table associative avec les deux clés étrangères.' },
+        { fig: Fig.table('EMPRUNT', ['id_adh', 'id_livre', 'date_emprunt'], [[1, 1, '02/12'], [1, 2, '03/12'], [2, 1, '04/12']], { pk: [0, 1], fk: [0, 1], cap: 'La table associative.' }) },
+        { p: 'On écrit le MLD : ADHERENT(**id_adh**, nom) · LIVRE(**id_livre**, titre) · EMPRUNT(**#id_adh, #id_livre**, date_emprunt).' },
+        { h: 'Étape 3 : le MPD en SQL' },
+        { code: 'CREATE TABLE adherent (id_adh INTEGER PRIMARY KEY, nom TEXT);\nCREATE TABLE livre (id_livre INTEGER PRIMARY KEY, titre TEXT);\nCREATE TABLE emprunt (\n  id_adh INTEGER,\n  id_livre INTEGER,\n  date_emprunt TEXT,\n  PRIMARY KEY (id_adh, id_livre),\n  FOREIGN KEY (id_adh) REFERENCES adherent(id_adh),\n  FOREIGN KEY (id_livre) REFERENCES livre(id_livre)\n);\nINSERT INTO adherent VALUES (1, \'Lina\');\nSELECT nom FROM adherent;', out: 'nom\nLina' },
+        { tip: 'Crée d’abord les tables « du côté 1 » (adherent, livre), puis la table associative.' },
+        { warn: 'Si tu crées emprunt avant adherent, la clé étrangère pointerait vers une table inexistante.' },
+        { recap: ['MCD → MLD → MPD (SQL).', 'n–n devient une table associative.', 'Ordre de création : les tables référencées d’abord.'] }],
+      ex: [
+        { id: 'etude_q1', n: 'Combien de tables ?', kind: 'qcm', q: 'Pour ADHERENT n–n LIVRE avec un attribut date, combien de tables dans le MLD ?', choices: ['2', '3', '4'], ans: 1, hint: 'Les deux entités plus le lien.', why: '2 entités + 1 table associative = 3.' },
+        { id: 'etude_creer', n: 'Table EMPRUNT', q: 'Les tables `adherent` et `livre` existent déjà. Crée `emprunt` : `id_adh`, `id_livre` (entiers), `date_emprunt` (texte), clé primaire = les deux premières colonnes.', hint: 'PRIMARY KEY (id_adh, id_livre)',
+          start: 'CREATE TABLE adherent (id_adh INTEGER PRIMARY KEY, nom TEXT);\nCREATE TABLE livre (id_livre INTEGER PRIMARY KEY, titre TEXT);\n-- crée emprunt ici\n',
+          sol: 'CREATE TABLE adherent (id_adh INTEGER PRIMARY KEY, nom TEXT);\nCREATE TABLE livre (id_livre INTEGER PRIMARY KEY, titre TEXT);\nCREATE TABLE emprunt (id_adh INTEGER, id_livre INTEGER, date_emprunt TEXT, PRIMARY KEY (id_adh, id_livre), FOREIGN KEY (id_adh) REFERENCES adherent(id_adh), FOREIGN KEY (id_livre) REFERENCES livre(id_livre));\n',
+          tests: [{ suffix: "INSERT INTO emprunt VALUES (1,1,'02/12'),(1,2,'03/12'); SELECT COUNT(*) AS n FROM emprunt;", o: 'n\n2' }, { suffix: "INSERT INTO emprunt VALUES (1,1,'02/12'); INSERT OR IGNORE INTO emprunt VALUES (1,1,'05/12'); SELECT date_emprunt FROM emprunt;", o: 'date_emprunt\n02/12' }] }] },
+
+    { id: 'requetes', n: 'Interroger la base', ic: '🔍', intro: 'JOIN sur trois tables pour répondre à de vraies questions.',
+      story: [
+        { say: 'La base existe. Maintenant, posons-lui des questions en suivant les clés !' },
+        { h: 'Image : suivre les fils' },
+        { p: 'Pour savoir quels livres Lina a empruntés, on part de ADHERENT, on suit le fil vers EMPRUNT, puis le fil vers LIVRE.' },
+        { fig: Fig.flow(['ADHERENT 🧒', '➡ EMPRUNT 🔗', '➡ LIVRE 📖'], { cap: 'Deux JOIN : un par fil.' }) },
+        { ex: 'Les livres de Lina', code: _MED + "SELECT l.titre FROM adherent a JOIN emprunt e ON e.id_adh = a.id_adh JOIN livre l ON l.id_livre = e.id_livre WHERE a.nom = 'Lina' ORDER BY l.titre;", out: 'titre\nDune\nEmma' },
+        { fig: Fig.table('adherent', ['id_adh', 'nom'], [[1, 'Lina'], [2, 'Tom'], [3, 'Sara']], { pk: 0 }) },
+        { p: 'On lit la requête comme une histoire : « de l’adhérent a, rejoins ses emprunts e, rejoins les livres l, garde ceux de Lina ».' },
+        { h: 'Compter avec LEFT JOIN' },
+        { p: 'Pour inclure Sara qui n’a rien emprunté, on utilise `LEFT JOIN`, puis `COUNT` sur la colonne de droite.' },
+        { code: _MED + 'SELECT a.nom, COUNT(e.id_livre) AS nb FROM adherent a LEFT JOIN emprunt e ON e.id_adh = a.id_adh GROUP BY a.nom ORDER BY a.nom;', out: 'nom | nb\nLina | 2\nSara | 0\nTom | 1' },
+        { tip: 'Donne des surnoms courts aux tables (a, e, l) pour que la requête reste lisible.' },
+        { warn: 'N’oublie aucun `ON` : un JOIN sans condition mélange toutes les lignes entre elles.' },
+        { recap: ['On suit les clés étrangères avec JOIN … ON.', 'Plusieurs JOIN à la suite sont possibles.', 'LEFT JOIN + COUNT garde ceux qui ont 0.'] }],
+      ex: [
+        { id: 'requetes_q1', n: 'Quel JOIN ?', kind: 'qcm', q: 'Pour lister les adhérents même sans emprunt, on utilise :', choices: ['JOIN', 'LEFT JOIN depuis adherent', 'WHERE'], ans: 1, hint: 'Garder la table de gauche entière.', why: 'LEFT JOIN depuis adherent garde tous les adhérents.' },
+        _QB('requetes_dune', 'Qui a emprunté Dune ?', "Affiche le `nom` des adhérents qui ont emprunté le livre 'Dune' (ordre alphabétique).", 'Trois tables : adherent, emprunt, livre.', "SELECT a.nom FROM adherent a JOIN emprunt e ON e.id_adh = a.id_adh JOIN livre l ON l.id_livre = e.id_livre WHERE l.titre = 'Dune' ORDER BY a.nom;", 'nom\nLina\nTom'),
+        _QB('requetes_tom', 'Les livres de Tom', "Affiche le `titre` des livres empruntés par Tom.", 'Même chemin, autre filtre.', "SELECT l.titre FROM adherent a JOIN emprunt e ON e.id_adh = a.id_adh JOIN livre l ON l.id_livre = e.id_livre WHERE a.nom = 'Tom';", 'titre\nDune'),
+        _QB('requetes_nb', 'Nombre d’emprunts', 'Pour chaque adhérent (même sans emprunt), affiche `nom` et `nb` (nombre d’emprunts), trié par nom.', 'LEFT JOIN puis COUNT(e.id_livre)', 'SELECT a.nom, COUNT(e.id_livre) AS nb FROM adherent a LEFT JOIN emprunt e ON e.id_adh = a.id_adh GROUP BY a.nom ORDER BY a.nom;', 'nom | nb\nLina | 2\nSara | 0\nTom | 1')] },
+
+    { id: 'cardi2', n: 'Trouver les cardinalités', ic: '🧠', intro: 'On traduit des phrases en cardinalités.',
+      story: [
+        { say: 'Dernier entraînement : lire une phrase et en tirer les cardinalités !' },
+        { h: 'Image : traduire' },
+        { p: 'Une règle de gestion dit : « Un client passe plusieurs commandes. Une commande appartient à un seul client ». Il faut la traduire en (min,max).' },
+        { fig: Fig.mcd({ ents: [{ n: 'CLIENT', a: ['id_client', 'nom'], at: [0, 0] }, { n: 'COMMANDE', a: ['id_cmd', 'date'], at: [2, 0] }], rels: [{ from: 0, to: 1, n: 'PASSER', cf: '0,n', ct: '1,1' }] }) },
+        { p: 'Deux questions : « Un client passe combien de commandes ? » → de 0 à plusieurs : (0,n). « Une commande est passée par combien de clients ? » → exactement un : (1,1).' },
+        { h: 'La méthode' },
+        { fig: Fig.flow(['1. Choisis une entité', '2. Demande : « combien de fois participe-t-elle ? »', '3. Note min et max', '4. Fais pareil de l’autre côté'], { v: true }) },
+        { ex: 'Un autre cas', p: 'Un élève suit plusieurs cours et un cours est suivi par plusieurs élèves, et un cours a au moins un élève.', fig: Fig.compare({ t: 'ELEVE', l: ['(0,n)', 'suit 0 à n cours'] }, { t: 'COURS', l: ['(1,n)', 'au moins un élève'] }) },
+        { tip: 'Si le texte dit « au moins un », le min vaut 1. Si « peut ne pas », le min vaut 0.' },
+        { warn: 'Le max vaut n dès qu’il peut y en avoir plusieurs, même « rarement ».' },
+        { recap: ['Une question par côté.', 'min : 0 ou 1 ; max : 1 ou n.', 'Les deux max valent n → table associative.'] }],
+      ex: [
+        { id: 'cardi2_q1', n: 'Client et commande', kind: 'qcm', q: '« Une commande est passée par un seul client, obligatoirement. » Cardinalité côté COMMANDE ?', choices: ['(0,1)', '(1,1)', '(1,n)'], ans: 1, hint: 'Exactement un.', why: 'Obligatoire et unique : (1,1).' },
+        { id: 'cardi2_q2', n: 'Un père, des enfants', kind: 'qcm', q: '« Un parent peut avoir 0 à plusieurs enfants. » Cardinalité côté PARENT ?', choices: ['(0,n)', '(1,n)', '(1,1)'], ans: 0, hint: 'Il peut en avoir zéro.', why: 'Minimum 0, maximum plusieurs : (0,n).' },
+        { id: 'cardi2_q3', n: 'Cas n–n', kind: 'qcm', q: 'Un médecin soigne plusieurs patients, et un patient peut voir plusieurs médecins. Quelle conséquence dans le MLD ?', choices: ['Une clé étrangère dans PATIENT', 'Une table associative', 'Rien de spécial'], ans: 1, hint: 'Les deux max valent n.', why: 'Association n–n : table associative.' }] }
 
   ] });
