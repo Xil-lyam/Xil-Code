@@ -179,7 +179,7 @@ body.pvonly .pv{flex:1 1 0!important}
 .tab2{height:34px;padding:0 14px;border:0;border-bottom:3px solid var(--or);border-radius:8px 8px 0 0;background:var(--bg);color:var(--t);font:800 13px system-ui;letter-spacing:.3px;display:none;align-items:center;gap:7px;max-width:62%;overflow:hidden;white-space:nowrap}
 .tab2 i{font-style:normal;opacity:.6;font-weight:600;font-size:11px}
 body.code .tab2{display:flex}body.code .tab[data-l]{display:none}
-body.code #cbtn,body.code #conw,body.code iframe{display:none!important}
+body.code #cbtn,body.code #conw,body.code iframe:not(.dompv){display:none!important}
 body.code #bFixM,body.code #bLink{display:none}
 #menu .codeonly{display:none}body.code #menu .codeonly{display:block}
 #outp{display:none;position:absolute;inset:0;background:var(--deep);flex-direction:column;z-index:3;min-height:0}
