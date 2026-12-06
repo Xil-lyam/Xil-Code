@@ -62,7 +62,7 @@ langTrack({ id: 'rs', ed: 'rs', n: 'Rust', ic: '🦀', col: '#b7410e', off: 'srv
   } });
 
 /* ---------- Perl ---------- */
-langTrack({ id: 'perl', ed: 'perl', n: 'Perl', ic: '🐪', col: '#39457e', off: 'srv', d: 'Le couteau suisse des textes : variables en $, boucles courtes.', cm: '#', ind: 0,
+langTrack({ id: 'perl', ed: 'pl', n: 'Perl', ic: '🐪', col: '#39457e', off: 'srv', d: 'Le couteau suisse des textes : variables en $, boucles courtes.', cm: '#', ind: 0,
   w: b => 'use strict;\nuse warnings;\n\n' + b + '\n',
   rd: v => 'my $' + v + ' = <STDIN>;\nchomp($' + v + ');',
   pr: e => 'print((' + _D(e) + ') . "\\n");',
