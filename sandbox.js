@@ -161,11 +161,11 @@
   });
   const ts = tables;
 
-  async function open() {
+  async function open(sql) {
     root.classList.add('open');
     root.innerHTML = '<div class="sb-top"><button id="sbX">←</button><h1>🗄️ Mon bac à sable <em>SQL</em></h1></div><div class="sb-body"><div class="sb-card"><p class="sb-hint">⏳ Préparation du moteur SQL (une seule fois)…</p></div></div>';
-    try { await init(); draw(); }
-    catch (e) { root.querySelector('.sb-body').innerHTML = '<div class="sb-card"><div class="sb-err">Le moteur SQL n’a pas pu être chargé. Connecte-toi à internet une fois, puis réessaie.</div><div class="sb-row"><button class="pri" id="sbRetry">Réessayer</button></div></div>'; const r = root.querySelector('#sbRetry'); if (r) r.onclick = open; }
+    try { await init(); if (typeof sql === 'string') { run(sql); if (msg[0] !== '❌') msg = '✅ Tes tables sont créées ! Touche-les en haut pour voir leur contenu.'; } draw(); }
+    catch (e) { root.querySelector('.sb-body').innerHTML = '<div class="sb-card"><div class="sb-err">Le moteur SQL n’a pas pu être chargé. Connecte-toi à internet une fois, puis réessaie.</div><div class="sb-row"><button class="pri" id="sbRetry">Réessayer</button></div></div>'; const r = root.querySelector('#sbRetry'); if (r) r.onclick = () => open(sql); }
   }
   function close() { root.classList.remove('open'); }
   window.openSandbox = open; window.closeSandbox = close;

@@ -410,6 +410,7 @@ header{min-width:0}.logo{min-width:0;flex:0 1 auto}.sp{min-width:0}
   <button id="bUndo2" class="narrow">↶ Annuler</button>
   <button id="bRedo2" class="narrow">↷ Rétablir</button>
   <button id="bLib2">📚 Parcours, langages &amp; algos</button>
+  <button id="bMer">🧩 Atelier Merise (MCD → SQL)</button>
   <button id="bSbx">🗄️ Mon bac à sable SQL (mes tables)</button>
   <button id="bAff">🎨 Affichage &amp; thèmes</button>
   <button id="bOff">📶 Utiliser sans connexion</button>
@@ -1053,6 +1054,7 @@ let flashT;function flash(m){let h=$('#bkh');if(!h){h=document.createElement('di
  let last=0;
  const closeTop=()=>{
   const op=s=>$(s).classList.contains('open');
+  if(op('#mer')){closeMerise();return 1}
   if(op('#sbx')){closeSandbox();return 1}
   if(op('#lib')){if(window.libBack)libBack();return 1}
   if(op('#menu')){$('#menu').classList.remove('open');return 1}
@@ -1073,5 +1075,6 @@ if(!/<html[\s>]/i.test(S.html)){const ch=linkAll();if(ch.length)flash('Ton proje
 <script src="ui.js"></script>
 <script src="learn.js"></script>
 <script src="sandbox.js"></script>
+<script src="merise.js"></script>
 </body>
 </html>
