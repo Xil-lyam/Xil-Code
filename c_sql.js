@@ -213,6 +213,31 @@
           M('tables_prof', 'Table prof', 'Crée la table `prof` : `id` (entier, clé primaire), `nom` (texte, obligatoire), `matiere` (texte).', 'nom TEXT NOT NULL', 'CREATE TABLE prof (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, matiere TEXT);', [{ suffix: "INSERT INTO prof VALUES (1,'Mme Dupont','maths'); SELECT nom, matiere FROM prof;", o: 'nom | matiere\nMme Dupont | maths' }, { suffix: "INSERT OR IGNORE INTO prof (id, nom) VALUES (2, NULL); SELECT COUNT(*) AS n FROM prof;", o: 'n\n0' }], ''),
           M('tables_index', 'Un index', 'Crée un index nommé `idx_nom` sur la colonne `nom` de la table `eleve`.', 'CREATE INDEX idx_nom ON eleve(nom);', 'CREATE INDEX idx_nom ON eleve(nom);', [{ suffix: "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_nom';", o: 'name\nidx_nom' }, { suffix: "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'index' AND tbl_name = 'eleve';", o: 'n\n1' }]),
           M('tables_defaut', 'Valeur par défaut', "Crée `club` avec `id` (clé primaire), `nom` (texte) et `salle` (texte, valeur par défaut 'à définir').", "salle TEXT DEFAULT 'à définir'", "CREATE TABLE club (id INTEGER PRIMARY KEY, nom TEXT, salle TEXT DEFAULT 'à définir');", [{ suffix: "INSERT INTO club (id, nom) VALUES (1,'Foot'); SELECT nom, salle FROM club;", o: 'nom | salle\nFoot | à définir' }, { suffix: "INSERT INTO club VALUES (2,'Chorale','A01'); SELECT salle FROM club WHERE id = 2;", o: 'salle\nA01' }], '')] }
+      ,
+      { id: 'tables2', n: 'Bâtir une table pas à pas', ic: '🧱', intro: 'Choisir les types, relier deux tables, modifier ou jeter une table.',
+        story: [
+          { say: 'Une table, c’est une boîte à tiroirs. Chaque tiroir (colonne) n’accepte qu’un seul genre de chose. Apprenons à la construire !' },
+          { h: 'Étape 1 : le nom des tiroirs et ce qu’on y met' },
+          { p: 'Pour chaque colonne, on écrit son **nom** puis son **type** : ce qui a le droit d’y entrer.' },
+          { fig: Fig.table('Les types', ['type', 'on y range', 'exemple'], [['INTEGER', 'un nombre entier', '12'], ['REAL', 'un nombre à virgule', '4.5'], ['TEXT', 'des lettres', '\'Lina\'']]) },
+          { ex: 'La table livre', p: 'Un livre a un numéro (clé primaire), un titre obligatoire, une année et un prix.', code: 'CREATE TABLE livre (\n  id INTEGER PRIMARY KEY,\n  titre TEXT NOT NULL,\n  annee INTEGER,\n  prix REAL\n);\nINSERT INTO livre VALUES (1, \'Le Petit Prince\', 1943, 6.5);\nSELECT titre, prix FROM livre;', out: 'titre | prix\nLe Petit Prince | 6.5' },
+          { h: 'Étape 2 : relier deux tables' },
+          { p: 'Un emprunt parle d’un livre. Au lieu de recopier le titre, on garde seulement le **numéro** du livre. C’est la **clé étrangère** : un fil qui relie deux tables.' },
+          { fig: Fig.flow(['📗 livre (id)', '🧵 FOREIGN KEY', '📝 emprunt (livre_id)'], { cap: 'emprunt.livre_id pointe vers livre.id.' }) },
+          { code: 'CREATE TABLE emprunt (\n  id INTEGER PRIMARY KEY,\n  livre_id INTEGER,\n  FOREIGN KEY (livre_id) REFERENCES livre(id)\n);', run: false },
+          { h: 'Étape 3 : changer d’avis' },
+          { fig: Fig.table('Modifier', ['mot', 'effet'], [['ALTER TABLE t ADD COLUMN c TYPE', 'ajoute un tiroir'], ['DROP TABLE t', 'jette toute la table']]) },
+          { ex: 'Ajouter une colonne', code: D1 + 'ALTER TABLE eleve ADD COLUMN email TEXT;\nSELECT nom, email FROM eleve WHERE id = 1;', out: 'nom | email\nLina | NULL' },
+          { tip: 'Les anciennes lignes reçoivent NULL (vide) dans la nouvelle colonne.' },
+          { warn: 'DROP TABLE efface la table ET toutes ses lignes, sans retour en arrière. Réfléchis avant !' },
+          { recap: ['Chaque colonne : un nom + un type (INTEGER, REAL, TEXT).', 'FOREIGN KEY relie une colonne à la clé primaire d’une autre table.', 'ALTER TABLE ADD COLUMN ajoute une colonne.', 'DROP TABLE supprime la table.'] }],
+        ex: [
+          { id: 'tables2_q1', n: 'Quel type ?', kind: 'qcm', q: 'Quel type choisir pour un prix comme 4.5 ?', choices: ['INTEGER', 'REAL', 'TEXT'], ans: 1, hint: 'Il y a une virgule.', why: 'REAL accepte les nombres à virgule.' },
+          M('tables2_livre', 'Table livre', 'Crée la table `livre` : `id` (entier, clé primaire), `titre` (texte, obligatoire), `annee` (entier), `prix` (réel).', 'prix REAL', 'CREATE TABLE livre (id INTEGER PRIMARY KEY, titre TEXT NOT NULL, annee INTEGER, prix REAL);', [{ suffix: "INSERT INTO livre VALUES (1,'Le Petit Prince',1943,6.5); SELECT titre, prix FROM livre;", o: 'titre | prix\nLe Petit Prince | 6.5' }, { suffix: "INSERT OR IGNORE INTO livre (id, titre) VALUES (2, NULL); SELECT COUNT(*) AS n FROM livre;", o: 'n\n0' }], ''),
+          M('tables2_fk', 'Relier les tables', 'La table `livre` existe déjà. Crée `emprunt` avec `id` (entier, clé primaire) et `livre_id` (entier) qui pointe vers `livre(id)` avec une clé étrangère.', 'FOREIGN KEY (livre_id) REFERENCES livre(id)', 'CREATE TABLE emprunt (id INTEGER PRIMARY KEY, livre_id INTEGER, FOREIGN KEY (livre_id) REFERENCES livre(id));', [{ suffix: 'SELECT "table", "from", "to" FROM pragma_foreign_key_list(\'emprunt\');', o: 'table | from | to\nlivre | livre_id | id' }, { suffix: 'SELECT COUNT(*) AS n FROM emprunt;', o: 'n\n0' }], 'CREATE TABLE livre (id INTEGER PRIMARY KEY, titre TEXT);\n'),
+          M('tables2_alter', 'Ajouter une colonne', 'Ajoute une colonne `email` (texte) à la table `eleve`.', 'ALTER TABLE eleve ADD COLUMN email TEXT;', 'ALTER TABLE eleve ADD COLUMN email TEXT;', [{ suffix: "SELECT COUNT(*) AS n FROM pragma_table_info('eleve') WHERE name = 'email';", o: 'n\n1' }, { suffix: 'SELECT COUNT(*) AS n FROM eleve;', o: 'n\n7' }]),
+          M('tables2_drop', 'Jeter une table', 'Supprime complètement la table `eleve`.', 'DROP TABLE eleve;', 'DROP TABLE eleve;', [{ suffix: "SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'eleve';", o: 'n\n0' }, { suffix: "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table';", o: 'n\n0' }])]
+      }
 
     ] });
 })();
