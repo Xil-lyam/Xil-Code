@@ -465,8 +465,9 @@ function engWorkerMain() {
         if (st !== 0) { const msg = to_jsstring(lua.lua_tostring(L, -1)); const m = /:(\d+):\s*([\s\S]*)$/.exec(msg); return post('exc', JSON.stringify({ m: m ? m[2] : msg, l: m ? +m[1] : 0 })); }
         post('done');
       } else if (eng === 'cpp') {
+        self.window = self; self.document = self.document || {};   // JSCPP ne s'expose que s'il croit être dans une page
         importScripts(URL.createObjectURL(new Blob([libs[0]], { type: 'text/javascript' })));
-        try { JSCPP.run(code, stdin || '', { stdio: { write: s => post('w', s) }, maxTimeout: 15000, unsigned_overflow: 'warn' }); post('done'); }
+        try { JSCPP.run(String(code).replace(/\(\s*void\s*\)/g, '()'), stdin || '', { stdio: { write: s => post('w', s) }, maxTimeout: 15000, unsigned_overflow: 'warn' }); post('done'); }
         catch (er) { const msg = String(er && er.message || er); const m = /line[: ]+(\d+)/i.exec(msg); post('exc', JSON.stringify({ m: msg, l: m ? +m[1] : 0 })); }
       }
     } catch (er) { post('exc', JSON.stringify({ m: String(er && er.message || er), l: 0 })); }

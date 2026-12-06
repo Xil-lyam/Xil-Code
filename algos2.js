@@ -269,7 +269,7 @@ int fact(int n) {
     return n * fact(n - 1);
 }
 
-int main(void) {
+int main() {
     printf("6! = %d\n", fact(6));
     return 0;
 }

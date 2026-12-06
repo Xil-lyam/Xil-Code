@@ -354,7 +354,7 @@ int dicho(int t[], int n, int x) {
     return 0;
 }
 
-int main(void) {
+int main() {
     int t[] = {2, 5, 8, 12, 16, 23, 38, 56, 72, 91};
     printf("23 : case %d\n", dicho(t, 10, 23));
     printf("7 : case %d\n", dicho(t, 10, 7));
@@ -413,7 +413,7 @@ console.log("Trié :", t.join(" "));
 `,
 c: String.raw`#include <stdio.h>
 
-int main(void) {
+int main() {
     int t[] = {5, 2, 9, 1, 7};
     int n = 5;
     for (int i = 1; i < n; i++) {
@@ -748,7 +748,7 @@ console.log(n + "! = " + f);
 `,
 c: String.raw`#include <stdio.h>
 
-int main(void) {
+int main() {
     int n = 5, f = 1;
     for (int i = 2; i <= n; i++) {
         f = f * i;
@@ -808,7 +808,7 @@ int pgcd(int a, int b) {
     return a;
 }
 
-int main(void) {
+int main() {
     printf("PGCD(48, 18) = %d\n", pgcd(48, 18));
     printf("PGCD(35, 64) = %d\n", pgcd(35, 64));
     return 0;
@@ -903,7 +903,7 @@ int estPremier(int n) {
     return 1;
 }
 
-int main(void) {
+int main() {
     printf("Premiers :");
     for (int n = 2; n <= 20; n++) {
         if (estPremier(n)) printf(" %d", n);
@@ -996,7 +996,7 @@ console.log("Fibonacci :", termes.join(" "));
 `,
 c: String.raw`#include <stdio.h>
 
-int main(void) {
+int main() {
     int a = 0, b = 1;
     printf("Fibonacci :");
     for (int i = 0; i < 10; i++) {

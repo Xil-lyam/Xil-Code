@@ -328,7 +328,7 @@ int carre(int x) {                // fonction
     return x * x;
 }
 
-int main(void) {                  // le programme démarre ici
+int main() {                  // le programme démarre ici
     int age = 17;                 // variable entière
     printf("Salut !\n");          // affiche (\n = retour à la ligne)
 
@@ -346,7 +346,7 @@ int main(void) {                  // le programme démarre ici
     return 0;
 }
 `,
-  sn: [['main', 'int main(void) {\n    §\n    return 0;\n}', 'Fonction principale'], ['printf', 'printf("§\\n");', 'Affiche'], ['scanf', 'scanf("%d", &§);', 'Lit un entier'], ['for', 'for (int i = 0; i < §; i++) {\n    \n}', 'Boucle for'], ['while', 'while (§) {\n    \n}', 'Boucle while'], ['if', 'if (§) {\n    \n}', 'Condition'], ['inc', '#include <stdio.h>\n§', 'Bibliothèque standard'], ['struct', 'struct Nom {\n    int §;\n};', 'Structure']] },
+  sn: [['main', 'int main() {\n    §\n    return 0;\n}', 'Fonction principale'], ['printf', 'printf("§\\n");', 'Affiche'], ['scanf', 'scanf("%d", &§);', 'Lit un entier'], ['for', 'for (int i = 0; i < §; i++) {\n    \n}', 'Boucle for'], ['while', 'while (§) {\n    \n}', 'Boucle while'], ['if', 'if (§) {\n    \n}', 'Condition'], ['inc', '#include <stdio.h>\n§', 'Bibliothèque standard'], ['struct', 'struct Nom {\n    int §;\n};', 'Structure']] },
 
 { id: 'cpp', n: 'C++', cat: 'sys', ext: 'cpp', ic: '🚀', run: 'srv', j0: ['^C\\+\\+ \\(GCC', 54], col: '#00599c',
   d: 'C avec des objets et une énorme bibliothèque. Jeux vidéo, moteurs, logiciels performants.',

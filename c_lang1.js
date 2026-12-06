@@ -49,7 +49,7 @@ function langTrack(S) {
 
 /* ---------- C ---------- */
 langTrack({ id: 'c', ed: 'c', n: 'C', ic: '⚙️', col: '#5c6bc0', off: 'eng', d: 'Le langage proche de la machine : afficher, calculer, décider, répéter.', cm: '//', ind: 4,
-  w: b => '#include <stdio.h>\n\nint main(void) {\n' + b + '\n    return 0;\n}\n',
+  w: b => '#include <stdio.h>\n\nint main() {\n' + b + '\n    return 0;\n}\n',
   rd: v => 'int ' + v + ';\nscanf("%d", &' + v + ');',
   pr: e => /^"/.test(e) ? 'printf("%s\\n", ' + e + ');' : 'printf("%d\\n", ' + e + ');',
   decl: (v, x) => 'int ' + v + ' = ' + x + ';',
