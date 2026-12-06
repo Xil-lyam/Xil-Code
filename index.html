@@ -410,6 +410,7 @@ header{min-width:0}.logo{min-width:0;flex:0 1 auto}.sp{min-width:0}
   <button id="bUndo2" class="narrow">↶ Annuler</button>
   <button id="bRedo2" class="narrow">↷ Rétablir</button>
   <button id="bLib2">📚 Parcours, langages &amp; algos</button>
+  <button id="bSbx">🗄️ Mon bac à sable SQL (mes tables)</button>
   <button id="bAff">🎨 Affichage &amp; thèmes</button>
   <button id="bOff">📶 Utiliser sans connexion</button>
   <button id="bJ0" class="codeonly">☁ Serveur d’exécution</button>
@@ -1052,6 +1053,7 @@ let flashT;function flash(m){let h=$('#bkh');if(!h){h=document.createElement('di
  let last=0;
  const closeTop=()=>{
   const op=s=>$(s).classList.contains('open');
+  if(op('#sbx')){closeSandbox();return 1}
   if(op('#lib')){if(window.libBack)libBack();return 1}
   if(op('#menu')){$('#menu').classList.remove('open');return 1}
   if(op('#ai')){if($('#aiset').style.display==='block')showSet(false);else $('#ai').classList.remove('open');return 1}
@@ -1070,5 +1072,6 @@ if(!/<html[\s>]/i.test(S.html)){const ch=linkAll();if(ch.length)flash('Ton proje
 </script>
 <script src="ui.js"></script>
 <script src="learn.js"></script>
+<script src="sandbox.js"></script>
 </body>
 </html>

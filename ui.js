@@ -30,6 +30,7 @@ function openLang(id, code) {
 
 $('#ctab').onclick = () => openLib('lang');
 $('#bLib').onclick = () => openLib();
+$('#bSbx').onclick = () => { $('#menu').classList.remove('open'); openSandbox(); };
 $('#bLib2').onclick = () => { $('#menu').classList.remove('open'); openLib(); };
 $('#bOff').onclick = () => { $('#menu').classList.remove('open'); if (typeof pathState!=='undefined') pathState = { v: 'home', trk: null, les: null }; openLib('path'); setTimeout(() => { const c = $('#offCard'); if (c) c.scrollIntoView({ block: 'center' }); }, 60); };
 $('#bJ0').onclick = async () => {
@@ -164,7 +165,7 @@ function libBack() { if (window.pathBack && pathBack()) return; if (libDetail) {
 
 function drawLib() {
   lib.innerHTML =
-    '<div class="lb-top"><button id="lbX" title="Fermer">✕</button><h1>Xil\'<em>code</em> · bibliothèque</h1></div>' +
+    '<div class="lb-top"><button id="lbX" title="Fermer">✕</button><h1>Xil\'<em>code</em> · bibliothèque</h1><button id="lbSbx" title="Mon bac à sable SQL">🗄️ Mes tables</button></div>' +
     '<div class="lb-seg"><button data-tab="path">🎓 Parcours</button><button data-tab="lang">🌍 Langages</button><button data-tab="algo">🧠 Algos</button></div>' +
     '<div class="lb-body" id="lbBody"></div>';
   drawBody();
@@ -237,6 +238,7 @@ function viewDetail(id) {
 lib.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.id === 'lbX') return closeLib();
+  if (t.id === 'lbSbx') { closeLib(); return openSandbox(); }
   if (t.dataset.tab) { libTab = t.dataset.tab; libDetail = null; try { localStorage.setItem('xb.libtab', libTab); } catch (x) {} return drawBody(); }
   if (t.dataset.go) { libTab = t.dataset.go; libDetail = null; return drawBody(); }
   if (t.dataset.lang) return openLang(t.dataset.lang);
