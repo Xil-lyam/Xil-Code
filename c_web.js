@@ -230,6 +230,26 @@
             start: P('<input id="n" type="number">\n<button id="go">Test</button>\n<p id="res"></p>', undefined, '// ton code ici'),
             sol: P('<input id="n" type="number">\n<button id="go">Test</button>\n<p id="res"></p>', undefined, 'document.querySelector("#go").addEventListener("click", function () {\n  var n = Number(document.querySelector("#n").value);\n  document.querySelector("#res").textContent = n % 2 === 0 ? "pair" : "impair";\n});'),
             checks: [{ js: 'document.querySelector("#n").value = "8"; document.querySelector("#go").click(); document.querySelector("#res").textContent', eq: 'pair', msg: 'Avec 8, il faut afficher « pair ».' }, { js: 'document.querySelector("#n").value = "7"; document.querySelector("#go").click(); document.querySelector("#res").textContent', eq: 'impair', msg: 'Avec 7, il faut afficher « impair ».' }] }] }
+      ,{ id: 'hover', n: 'CSS : survol et animation douce', ic: '✨', intro: 'Faire réagir un bouton quand la souris passe dessus.',
+        story: [
+          { say: 'Quand tu approches la main d’une lampe tactile, elle s’allume. Une page peut faire pareil : c’est le survol !' },
+          { h: 'Image : la lampe qui s’allume' },
+          { fig: Fig.compare({ t: 'Souris ailleurs', l: ['bouton bleu'] }, { t: 'Souris dessus', l: ['bouton orange'] }, { cap: ':hover = « quand la souris est dessus ».' }) },
+          { p: 'On écrit la règle normale, puis la même avec `:hover` pour dire ce qui change au survol.' },
+          { ex: 'Un bouton qui change de couleur', code: '<style>\n  .bouton { background: steelblue; color: white; padding: 12px 20px; border: 0; border-radius: 8px; }\n  .bouton:hover { background: orange; }\n</style>\n<button class="bouton">Passe ta souris</button>', out: '(un bouton bleu qui devient orange au survol)' },
+          { h: 'Pour que ce soit doux : transition' },
+          { p: 'Sans `transition`, la couleur change d’un coup, comme un interrupteur. Avec `transition: 0.3s`, elle glisse doucement en 0,3 seconde, comme un variateur de lumière.' },
+          { fig: Fig.flow(['🔵 bleu', '⏳ 0,3 s', '🟠 orange'], { cap: 'transition = le temps du changement.' }) },
+          { code: '.bouton { transition: 0.3s; }', run: false },
+          { tip: 'Mets `transition` dans la règle NORMALE (pas dans :hover), pour que ça marche aussi au retour.' },
+          { warn: 'Sur téléphone il n’y a pas de souris : ne cache jamais une information importante derrière un survol.' },
+          { recap: ['`:hover` = quand la souris est dessus.', '`transition: 0.3s` rend le changement doux.', 'La règle normale d’abord, `:hover` ensuite.'] }],
+        ex: [
+          { id: 'hover_q1', n: 'Quel mot ?', kind: 'qcm', q: 'Quel mot CSS veut dire « quand la souris est dessus » ?', choices: [':click', ':hover', ':touch'], ans: 1, hint: 'Hover = planer au-dessus.', why: ':hover s’applique tant que la souris est sur l’élément.' },
+          { id: 'hover_couleur', n: 'Bouton qui change', kind: 'dom', q: 'Ajoute une règle `.bouton:hover` qui change le fond (`background`).', hint: '.bouton:hover { background: orange; }', start: P('<button class="bouton">Clique</button>', '.bouton { background: steelblue; color: white; }'), sol: P('<button class="bouton">Clique</button>', '.bouton { background: steelblue; color: white; }\n.bouton:hover { background: orange; }'),
+            checks: [{ js: 'Array.from(document.styleSheets[0].cssRules).some(function (r) { return r.selectorText && r.selectorText.indexOf(".bouton:hover") > -1 && r.style.background !== "" ; })', msg: 'Il manque une règle .bouton:hover qui change le fond.' }, { sel: '.bouton', count: 1, msg: 'Garde le bouton.' }] },
+          { id: 'hover_trans', n: 'Changement doux', kind: 'dom', q: 'Donne à `.bouton` une `transition` de `0.3s` (et garde la règle :hover).', hint: 'transition: 0.3s;', start: P('<button class="bouton">Clique</button>', '.bouton { background: steelblue; color: white; }\n.bouton:hover { background: orange; }'), sol: P('<button class="bouton">Clique</button>', '.bouton { background: steelblue; color: white; transition: 0.3s; }\n.bouton:hover { background: orange; }'),
+            checks: [{ sel: '.bouton', css: { transitionDuration: '0.3s' }, msg: 'La transition doit durer 0.3s.' }, { js: 'Array.from(document.styleSheets[0].cssRules).some(function (r) { return r.selectorText && r.selectorText.indexOf(":hover") > -1; })', msg: 'Garde la règle :hover.' }] }] }
 
     ] });
 })();
