@@ -59,6 +59,45 @@
   });
   let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!S || !S.ents) S = { n: 1, pos: {}, ents: [], assocs: [] };
+  /* ───────────────  Défis avec correction automatique  ─────────────── */
+  const DEFIS = [
+    { id: 'ecole', n: 'L’école', ic: '🏫', q: 'Dans une école, chaque élève est dans UNE seule classe, et une classe contient plusieurs élèves. Dessine les entités Eleve et Classe, reliées par une association (par exemple « appartient »).',
+      ents: [['eleve', 'etudiant'], ['classe']], assocs: [{ a: ['eleve', 'etudiant'], b: ['classe'], ma: '1', mb: 'N' }], hint: 'Un élève → UNE classe : côté Eleve mets 1,1. Une classe → plusieurs élèves : côté Classe mets 0,N.' },
+    { id: 'pizza', n: 'La pizzeria', ic: '🍕', q: 'Un client peut commander plusieurs pizzas, et une pizza peut être commandée par plusieurs clients. On veut garder la quantité commandée. Entités : Client et Pizza. Ajoute l’attribut « quantite » à l’association.',
+      ents: [['client'], ['pizza']], assocs: [{ a: ['client'], b: ['pizza'], ma: 'N', mb: 'N', attr: ['quantite', 'qte', 'nombre'] }], hint: 'Plusieurs de chaque côté : mets N des deux côtés. La quantité n’appartient ni au client ni à la pizza, mais à la commande : mets-la dans l’association.' },
+    { id: 'livre', n: 'Auteur et livres', ic: '📖', q: 'Un auteur écrit plusieurs livres. Chaque livre a UN seul auteur. Entités : Auteur et Livre.',
+      ents: [['auteur'], ['livre']], assocs: [{ a: ['livre'], b: ['auteur'], ma: '1', mb: 'N' }], hint: 'Chaque livre a un seul auteur : côté Livre mets 1,1. Un auteur a plusieurs livres : côté Auteur mets 0,N.' },
+    { id: 'hopital', n: 'L’hôpital', ic: '🏥', q: 'Un médecin reçoit plusieurs patients et un patient peut voir plusieurs médecins. Chaque consultation a une date. Entités : Medecin et Patient, association avec l’attribut « date ».',
+      ents: [['medecin', 'docteur'], ['patient']], assocs: [{ a: ['medecin', 'docteur'], b: ['patient'], ma: 'N', mb: 'N', attr: ['date', 'date_consultation', 'jour'] }], hint: 'Plusieurs de chaque côté (N,N) et la date va dans l’association, car elle dépend du couple médecin + patient.' },
+    { id: 'cle', n: 'Les clés', ic: '🔑', q: 'Crée une entité Eleve avec les attributs id, nom et age, où « id » est la clé primaire (coche « clé »). Ajoute une entité Classe avec un id (clé) et relie-les.',
+      ents: [['eleve'], ['classe']], assocs: [{ a: ['eleve'], b: ['classe'] }], keys: ['eleve', 'classe'], attrs: { eleve: ['nom', 'age'] }, hint: 'Dans Construire, coche « clé » à côté de id pour Eleve ET pour Classe, et ajoute nom et age à Eleve.' }
+  ];
+  let doneD = {}; try { doneD = JSON.parse(localStorage.getItem(KEY + '.d')) || {}; } catch (e) {}
+  let curD = null, resD = null;
+  const findE = names => S.ents.find(e => names.includes(ID(e.name)));
+  function checkDefi(d) {
+    const r = [];
+    d.ents.forEach(n => r.push([!!findE(n), 'Entité « ' + n[0] + ' »' + (findE(n) ? '' : ' : il manque')]));
+    (d.assocs || []).forEach(x => {
+      const ea = findE(x.a), eb = findE(x.b); const lbl = x.a[0] + ' — ' + x.b[0];
+      if (!ea || !eb) { r.push([false, 'Association ' + lbl + ' : il faut d’abord les deux entités']); return; }
+      const as = S.assocs.find(a => a.links.some(l => l.e === ea.id) && a.links.some(l => l.e === eb.id) && a.links.length === 2);
+      if (!as) { r.push([false, 'Association entre ' + x.a[0] + ' et ' + x.b[0] + ' : il manque']); return; }
+      r.push([true, 'Association entre ' + x.a[0] + ' et ' + x.b[0]]);
+      if (x.ma) { const la = as.links.find(l => l.e === ea.id), lb = as.links.find(l => l.e === eb.id), ok = la.c.endsWith(x.ma) && lb.c.endsWith(x.mb); r.push([ok, 'Cardinalités : ' + x.a[0] + ' « ' + la.c + ' », ' + x.b[0] + ' « ' + lb.c + ' »' + (ok ? '' : ' → relis l’énoncé')]); }
+      if (x.attr) { const ok = as.attrs.some(t => x.attr.includes(ID(t.n))); r.push([ok, 'Attribut « ' + x.attr[0] + ' » dans l’association' + (ok ? '' : ' : il manque')]); }
+    });
+    (d.keys || []).forEach(k => { const e = findE([k]); const ok = !!e && e.attrs.some(a => a.pk && a.n.trim()); r.push([ok, 'Clé primaire pour ' + k + (ok ? '' : ' : coche « clé »')]); });
+    Object.keys(d.attrs || {}).forEach(k => { const e = findE([k]); d.attrs[k].forEach(a => { const ok = !!e && e.attrs.some(t => ID(t.n) === a); r.push([ok, 'Attribut « ' + a + ' » dans ' + k + (ok ? '' : ' : il manque')]); }); });
+    return r;
+  }
+  function defis() {
+    if (!curD) return '<div class="m-card"><h2>🎯 Défis</h2><p class="m-hint">Un énoncé, tu construis le MCD dans ✏️ Construire, et je corrige ici.</p>' + DEFIS.map(d => '<button data-defi="' + d.id + '" style="display:block;width:100%;text-align:left;margin-bottom:8px">' + d.ic + ' ' + d.n + (doneD[d.id] ? ' ✅' : '') + '</button>').join('') + '<p class="m-hint">' + DEFIS.filter(d => doneD[d.id]).length + ' / ' + DEFIS.length + ' réussis</p></div>';
+    const d = DEFIS.find(x => x.id === curD);
+    let h = '<div class="m-card"><h2>' + d.ic + ' ' + esc(d.n) + '</h2><p class="m-hint" style="font-size:15px">' + esc(d.q) + '</p><div class="m-row"><button class="pri" id="mCheck">✔ Vérifier mon MCD</button><button id="mToBuild">✏️ Aller construire</button><button id="mBackD">← Les défis</button></div></div>';
+    if (resD) h += '<div class="m-card"><h2>' + (resD.every(x => x[0]) ? '🎉 Bravo, c’est réussi !' : 'Pas encore…') + '</h2>' + resD.map(x => '<div class="m-note" style="color:' + (x[0] ? 'var(--sage)' : '#ff9d8a') + '">' + (x[0] ? '✓ ' : '✗ ') + esc(x[1]) + '</div>').join('') + (resD.every(x => x[0]) ? '' : '<div class="m-note" style="margin-top:8px">💡 ' + esc(d.hint) + '</div>') + '</div>';
+    return h;
+  }
   let tab = 'build', err = '';
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
   const nid = () => S.n++;
@@ -212,7 +251,7 @@
   function draw() {
     const sc = root.querySelector('.m-body'), top = sc ? sc.scrollTop : 0;
     root.innerHTML = '<div class="m-top"><button id="mX">←</button><h1>🧩 Atelier <em>Merise</em></h1></div><div class="m-seg">' +
-      [['build', '✏️ Construire'], ['mcd', '🖼️ MCD'], ['mld', '📐 MLD'], ['mpd', '🧱 SQL']].map(x => '<button data-tab="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div><div class="m-body">' + ({ build, mcd, mld, mpd }[tab])() + '</div>';
+      [['build', '✏️ Faire'], ['mcd', '🖼️ MCD'], ['mld', '📐 MLD'], ['mpd', '🧱 SQL'], ['def', '🎯 Défis']].map(x => '<button data-tab="' + x[0] + '"' + (tab === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div><div class="m-body">' + ({ build, mcd, mld, mpd, def: defis }[tab])() + '</div>';
     const b = root.querySelector('.m-body'); if (b) b.scrollTop = top;
   }
 
@@ -243,6 +282,10 @@
     if (d.rmL) { const [id, i] = d.rmL.split(','); as(id).links.splice(+i, 1); save(); return draw(); }
     if (d.addSa) { as(d.addSa).attrs.push({ n: '', t: 'TEXT' }); save(); return draw(); }
     if (d.rmSa) { const [id, i] = d.rmSa.split(','); as(id).attrs.splice(+i, 1); save(); return draw(); }
+    if (d.defi) { curD = d.defi; resD = null; return draw(); }
+    if (t.id === 'mBackD') { curD = null; resD = null; return draw(); }
+    if (t.id === 'mToBuild') { tab = 'build'; return draw(); }
+    if (t.id === 'mCheck') { const df = DEFIS.find(x => x.id === curD); resD = checkDefi(df); if (resD.every(x => x[0])) { doneD[curD] = 1; try { localStorage.setItem(KEY + '.d', JSON.stringify(doneD)); } catch (x) {} } return draw(); }
     if (t.id === 'mPng') return pngOf();
     if (t.id === 'mReset') { S.pos = {}; save(); return draw(); }
     if (t.id === 'mCopy') { const v = root.querySelector('#mSql').textContent; try { navigator.clipboard.writeText(v); t.textContent = '✓ Copié'; } catch (x) { t.textContent = 'Copie impossible'; } return; }
