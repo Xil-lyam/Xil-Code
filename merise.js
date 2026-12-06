@@ -39,6 +39,15 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const CARDS = ['0,1', '1,1', '0,N', '1,N'], TYPES = ['INTEGER', 'REAL', 'TEXT'];
   const ID = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'x';
+  const SAMPLE_BIBLIO = () => ({
+    n: 20, pos: {}, ents: [
+      { id: 1, name: 'Auteur', attrs: [{ n: 'id', t: 'INTEGER', pk: 1 }, { n: 'nom', t: 'TEXT', pk: 0 }] },
+      { id: 2, name: 'Livre', attrs: [{ n: 'id', t: 'INTEGER', pk: 1 }, { n: 'titre', t: 'TEXT', pk: 0 }, { n: 'annee', t: 'INTEGER', pk: 0 }] },
+      { id: 3, name: 'Adherent', attrs: [{ n: 'id', t: 'INTEGER', pk: 1 }, { n: 'nom', t: 'TEXT', pk: 0 }] }],
+    assocs: [
+      { id: 10, name: 'ecrire', links: [{ e: 1, c: '0,N' }, { e: 2, c: '1,1' }], attrs: [] },
+      { id: 11, name: 'emprunter', links: [{ e: 3, c: '0,N' }, { e: 2, c: '0,N' }], attrs: [{ n: 'date_emprunt', t: 'TEXT' }] }]
+  });
   const SAMPLE = () => ({
     n: 20, pos: {}, ents: [
       { id: 1, name: 'Classe', attrs: [{ n: 'id', t: 'INTEGER', pk: 1 }, { n: 'nom', t: 'TEXT', pk: 0 }] },
@@ -141,7 +150,7 @@
   const opt = (arr, v) => arr.map(o => '<option' + (o === v ? ' selected' : '') + '>' + o + '</option>').join('');
   function build() {
     let h = '<div class="m-card"><h2>🧩 Comment ça marche ?</h2><p class="m-hint">1) Crée des <b>entités</b> (les « choses » : élève, classe…). 2) Relie-les avec des <b>associations</b> (les verbes : appartient, passe…). 3) Regarde le schéma 🖼️, puis le MLD 📐 et le SQL 🧱 qui se fabriquent tout seuls.</p>' +
-      '<div class="m-row"><button id="mSample">📋 Charger un exemple (école)</button><button id="mClear">🧹 Tout effacer</button></div></div>';
+      '<div class="m-row"><button id="mSample">📋 Exemple : école</button><button id="mSample2">📚 Exemple : bibliothèque</button><button id="mClear">🧹 Tout effacer</button></div></div>';
     if (err) h += '<div class="m-err">' + esc(err) + '</div>';
     h += '<div class="m-card"><h2>📦 Entités</h2>';
     S.ents.forEach(e => {
@@ -160,9 +169,35 @@
     h += S.ents.length >= 2 ? '<div class="m-r"><input type="text" id="mNewS" placeholder="Nouvelle association (ex : appartient)"><button class="pri" id="mAddS">Ajouter</button></div>' : '<p class="m-hint">Crée d’abord au moins 2 entités.</p>';
     return h + '</div>';
   }
+  function checks() {
+    const w = [], used = new Set(); S.assocs.forEach(a => a.links.forEach(l => used.add(l.e)));
+    const names = {}; S.ents.forEach(e => { const k = ID(e.name); names[k] = (names[k] || 0) + 1; });
+    S.ents.forEach(e => {
+      if (!e.name.trim()) w.push('Une entité n’a pas de nom.');
+      if (!used.has(e.id) && S.assocs.length) w.push('« ' + e.name + ' » n’est reliée à rien : ajoute une association.');
+      if (!e.attrs.some(a => a.pk && a.n.trim())) w.push('« ' + e.name + ' » n’a pas de clé (case « clé ») : j’ajoute un id tout seul.');
+      if (names[ID(e.name)] > 1) w.push('Deux entités ont le même nom « ' + e.name + ' ».');
+    });
+    S.assocs.forEach(a => {
+      if (!a.name.trim()) w.push('Une association n’a pas de nom : donne-lui un verbe.');
+      if (a.links.every(l => l.c.endsWith('N')) && a.links.length === 2 && a.attrs.length === 0) w.push('« ' + a.name + ' » est N,N sans attribut : c’est possible, mais demande-toi s’il manque une info (date, note, quantité…).');
+      if (new Set(a.links.map(l => l.e)).size < a.links.length) w.push('« ' + a.name + ' » relie la même entité deux fois (association réflexive) : le SQL aura deux colonnes numérotées.');
+    });
+    return w;
+  }
+  function pngOf() {
+    const sv = root.querySelector('#merSvg'); if (!sv) return; const cs = getComputedStyle(root), vb = sv.viewBox.baseVal;
+    let x = new XMLSerializer().serializeToString(sv).replace(/var\(--([a-z0-9]+)\)/g, (_, k) => cs.getPropertyValue('--' + k).trim() || '#888');
+    x = x.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/style="width:100%;min-width:[^"]*"/, 'width="' + vb.width + '" height="' + vb.height + '"');
+    const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), k = 2; c.width = vb.width * k; c.height = vb.height * k; const g = c.getContext('2d'); g.fillStyle = cs.getPropertyValue('--p').trim() || '#2a1810'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'mon-mcd.png'; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(x);
+  }
   function mcd() {
     if (!S.ents.length) return '<div class="m-card"><p class="m-hint">Rien à dessiner pour l’instant. Va dans ✏️ Construire, ou charge l’exemple.</p></div>';
-    return '<p class="m-hint" style="margin:0">Glisse un rectangle ou un ovale du doigt pour mieux les ranger.</p><div class="m-svg">' + svg() + '</div><div class="m-row"><button id="mReset">↺ Ranger automatiquement</button></div>';
+    const w = checks();
+    return '<p class="m-hint" style="margin:0">Glisse un rectangle ou un ovale du doigt pour mieux les ranger.</p><div class="m-svg">' + svg() + '</div><div class="m-row"><button id="mReset">↺ Ranger automatiquement</button><button id="mPng">📥 Télécharger l’image</button></div>' +
+      '<div class="m-card"><h2>' + (w.length ? '🔍 À vérifier' : '✅ Tout est bon') + '</h2>' + (w.map(x => '<div class="m-note">• ' + esc(x) + '</div>').join('') || '<div class="m-note">Ton MCD est cohérent : chaque entité est reliée et chaque association a au moins 2 pattes.</div>') + '</div>';
   }
   function mld() {
     const { T, notes } = derive(); if (!T.length) return '<div class="m-card"><p class="m-hint">Construis d’abord ton MCD.</p></div>';
@@ -194,6 +229,7 @@
     const t = e.target.closest('button'); if (!t) return; const d = t.dataset; err = '';
     if (t.id === 'mX') return close();
     if (d.tab) { tab = d.tab; return draw(); }
+    if (t.id === 'mSample2') { S = SAMPLE_BIBLIO(); save(); return draw(); }
     if (t.id === 'mSample') { S = SAMPLE(); save(); return draw(); }
     if (t.id === 'mClear') { if (!confirm('Tout effacer ?')) return; S = { n: 1, pos: {}, ents: [], assocs: [] }; save(); return draw(); }
     if (t.id === 'mAddE') { const v = root.querySelector('#mNewE').value.trim(); if (!v) { err = 'Écris un nom pour l’entité.'; return draw(); } S.ents.push({ id: nid(), name: v, attrs: [{ n: 'id', t: 'INTEGER', pk: 1 }, { n: '', t: 'TEXT', pk: 0 }] }); save(); return draw(); }
@@ -207,6 +243,7 @@
     if (d.rmL) { const [id, i] = d.rmL.split(','); as(id).links.splice(+i, 1); save(); return draw(); }
     if (d.addSa) { as(d.addSa).attrs.push({ n: '', t: 'TEXT' }); save(); return draw(); }
     if (d.rmSa) { const [id, i] = d.rmSa.split(','); as(id).attrs.splice(+i, 1); save(); return draw(); }
+    if (t.id === 'mPng') return pngOf();
     if (t.id === 'mReset') { S.pos = {}; save(); return draw(); }
     if (t.id === 'mCopy') { const v = root.querySelector('#mSql').textContent; try { navigator.clipboard.writeText(v); t.textContent = '✓ Copié'; } catch (x) { t.textContent = 'Copie impossible'; } return; }
     if (t.id === 'mTest') { const { T } = derive(); const s = ordered(T).map(x => 'DROP TABLE IF EXISTS ' + x.name + ';').join('\n') + '\n' + sql(T) + '\n'; if (window.openSandbox) { close(); openSandbox(s); } return; }
